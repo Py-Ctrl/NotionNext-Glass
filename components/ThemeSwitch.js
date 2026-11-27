@@ -14,12 +14,11 @@ import SideBarDrawer from './SideBarDrawer'
 function ThemeTierBadge ({ tier, labels }) {
   const isPaid = tier === 'paid'
   const text = isPaid ? labels.paid : labels.free
-  const cls = isPaid
-    ? 'border-amber-200/90 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-950/45 dark:text-amber-200'
-    : 'border-emerald-200/90 bg-emerald-50 text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-950/40 dark:text-emerald-200'
+  // 绿/琥珀的等级徽章是模板最常见的 AI 痕迹之一，这里改成安静的等宽小字
+  const cls = 'glass-theme-tier'
   return (
     <span
-      className={`inline-flex max-w-full shrink-0 items-center truncate rounded-md border px-1.5 py-0.5 text-[10px] font-semibold tracking-wide ${cls}`}
+      className={`glass-theme-tier inline-flex max-w-full shrink-0 items-center truncate rounded-md border px-1.5 py-0.5 font-mono text-[10px] ${cls}`}
       title={text}>
       {text}
     </span>
@@ -700,21 +699,21 @@ const ThemeSwitch = () => {
       )}
 
       <SideBarDrawer
-        className='flex max-h-screen w-[min(100vw-0.5rem,28rem)] flex-col overflow-hidden border-r border-gray-200/90 bg-white p-0 shadow-2xl dark:border-gray-800 dark:bg-gray-950 md:w-[min(100vw-2rem,48rem)] lg:w-[min(100vw-3rem,56rem)]'
+        className='glass-theme-drawer flex max-h-screen w-[min(100vw-0.5rem,28rem)] flex-col overflow-hidden border-r border-gray-200/90 bg-white p-0 shadow-2xl dark:border-gray-800 dark:bg-gray-950 md:w-[min(100vw-2rem,48rem)] lg:w-[min(100vw-3rem,56rem)]'
         isOpen={sideBarVisible}
         showOnPC={true}
         onClose={() => {
           setSideBarVisible(false)
         }}>
         <div className='flex min-h-0 flex-1 flex-col overflow-y-auto'>
-          <div className='sticky top-0 z-[1] border-b border-gray-100 bg-white/95 px-5 py-4 backdrop-blur-md dark:border-gray-800 dark:bg-gray-950/95'>
+          <div className='glass-theme-head sticky top-0 z-[1] border-b border-gray-100 bg-white/95 px-5 py-4 backdrop-blur-md dark:border-gray-800 dark:bg-gray-950/95'>
             <div className='flex items-start justify-between gap-3'>
               <div className='min-w-0'>
-                <p className='text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500'>
+                <p className='glass-theme-eyebrow text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500'>
                   {locale.MENU.THEME_SWITCH}
                 </p>
                 <p className='mt-0.5 truncate text-sm text-gray-600 dark:text-gray-300'>
-                  {locale.COMMON.THEME_SWITCH}
+                  {currentMeta.name}
                 </p>
               </div>
               <button
@@ -732,7 +731,7 @@ const ThemeSwitch = () => {
 
             <div>
               <p className='text-sm font-medium text-gray-900 dark:text-gray-100'>
-                点击下方主题进行切换.
+                点击下方主题进行切换
               </p>
               <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
                 Click below to switch the theme.
@@ -746,7 +745,7 @@ const ThemeSwitch = () => {
                 const meta = getThemeSwitchMeta(t)
                 return (
                   <div
-                    className={`cursor-pointer rounded-2xl border bg-white p-1.5 shadow-sm transition dark:bg-gray-900/40 ${
+                    className={`glass-theme-card cursor-pointer rounded-2xl border bg-white p-1.5 shadow-sm transition dark:bg-gray-900/40 ${
                       active
                         ? 'border-indigo-500 ring-2 ring-indigo-500/30 dark:border-indigo-400'
                         : 'border-gray-100 hover:border-indigo-300 hover:shadow-md dark:border-gray-800 dark:hover:border-indigo-500/40'
@@ -773,10 +772,10 @@ const ThemeSwitch = () => {
                         alt={`${meta.name} preview`}
                         width={320}
                         height={180}
-                        className='w-full cursor-pointer rounded-xl object-cover shadow-inner transition duration-300 hover:scale-[1.02]'
+                        className='glass-theme-cover w-full cursor-pointer rounded-xl object-cover shadow-inner transition duration-300 hover:scale-[1.02]'
                       />
                       {active && (
-                        <span className='absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-indigo-600 text-xs text-white shadow-lg'>
+                        <span className='glass-theme-check absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-indigo-600 text-xs text-white shadow-lg'>
                           <i className='fas fa-check' />
                         </span>
                       )}

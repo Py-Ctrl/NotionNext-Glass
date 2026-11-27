@@ -13,74 +13,238 @@ const Style = () => {
       --glass-u: 1;
     }
 
+    /* ========== 主题切换器（在 #theme-glass 之外，单独定义一套同材质 token）==========
+       原样式是 Tailwind 的 white/gray/indigo + 大写追踪标签 + hover 缩放，
+       在一张暖色玻璃页面上像两个不同的产品。这里把它收成同一种玻璃。
+       本样式只在 Glass 主题加载，不会影响其它主题。 */
+    :root {
+      --gsw-surface: rgba(248, 242, 232, 0.72);
+      --gsw-surface-strong: rgba(250, 246, 238, 0.86);
+      --gsw-inset: rgba(255, 255, 255, 0.2);
+      --gsw-border: rgba(255, 255, 255, 0.48);
+      --gsw-rule: rgba(58, 45, 31, 0.12);
+      --gsw-ink: #241d17;
+      --gsw-ink-2: #4a4036;
+      --gsw-ink-3: #6b6054;
+    }
+
+    #draggableBox {
+      border: 1px solid var(--gsw-border) !important;
+      border-radius: 14px !important;
+      background: var(--gsw-surface) !important;
+      backdrop-filter: blur(20px) saturate(1.5);
+      -webkit-backdrop-filter: blur(20px) saturate(1.5);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6),
+        0 14px 34px -18px rgba(46, 36, 26, 0.45) !important;
+      color: var(--gsw-ink);
+    }
+
+    #draggableBox button {
+      color: var(--gsw-ink-2) !important;
+      border-radius: 8px !important;
+      font-weight: 400 !important;
+    }
+
+    #draggableBox button:hover {
+      background: var(--gsw-inset) !important;
+      color: var(--gsw-ink) !important;
+    }
+
+    /* 靛蓝小方块 → 同材质玻璃片；拖拽手柄不抢眼 */
+    #draggableBox span[class*='indigo'] {
+      background: var(--gsw-inset) !important;
+      color: var(--gsw-ink-2) !important;
+      border-radius: 6px !important;
+    }
+
+    #draggableBox span[class*='text-gray-4'] {
+      color: var(--gsw-ink-3) !important;
+    }
+
+    .glass-theme-drawer {
+      background: var(--gsw-surface-strong) !important;
+      backdrop-filter: blur(28px) saturate(1.4);
+      -webkit-backdrop-filter: blur(28px) saturate(1.4);
+      border-right-color: var(--gsw-rule) !important;
+      color: var(--gsw-ink);
+      box-shadow: 0 24px 80px -40px rgba(46, 36, 26, 0.6) !important;
+    }
+
+    .glass-theme-head {
+      background: var(--gsw-surface-strong) !important;
+      border-bottom-color: var(--gsw-rule) !important;
+    }
+
+    .glass-theme-eyebrow {
+      text-transform: none !important;
+      letter-spacing: 0 !important;
+      font-weight: 500 !important;
+      color: var(--gsw-ink-3) !important;
+    }
+
+    .glass-theme-card {
+      background: var(--gsw-inset) !important;
+      border-color: var(--gsw-rule) !important;
+      border-radius: 12px !important;
+      box-shadow: none !important;
+    }
+
+    .glass-theme-card:hover {
+      border-color: rgba(58, 45, 31, 0.28) !important;
+      box-shadow: 0 8px 24px -16px rgba(46, 36, 26, 0.5) !important;
+    }
+
+    .glass-theme-card.active {
+      border-color: rgba(58, 45, 31, 0.4) !important;
+      box-shadow: inset 0 0 0 1px rgba(58, 45, 31, 0.24) !important;
+    }
+
+    .glass-theme-card span[class*='text-gray-8'] {
+      color: var(--gsw-ink) !important;
+      font-weight: 500 !important;
+    }
+
+    .glass-theme-tier {
+      border-color: var(--gsw-rule) !important;
+      background: transparent !important;
+      color: var(--gsw-ink-3) !important;
+      letter-spacing: 0 !important;
+    }
+
+    .glass-theme-check {
+      background: var(--gsw-ink) !important;
+      color: var(--gsw-surface-strong) !important;
+      box-shadow: none !important;
+    }
+
+    .glass-theme-cover {
+      border-radius: 9px !important;
+      box-shadow: none !important;
+    }
+
+    .glass-theme-cover:hover {
+      transform: none !important;
+    }
+
+    .dark #draggableBox,
+    .dark .glass-theme-drawer,
+    .dark .glass-theme-head {
+      background: rgba(30, 27, 24, 0.82) !important;
+      border-color: rgba(255, 255, 255, 0.14) !important;
+    }
+
     /* ========== 全局背景 — 玻璃效果可见的关键 ========== */
     #theme-glass {
-      --glass-bg: rgba(255, 255, 255, 0.25);
-      --glass-bg-dark: rgba(15, 15, 25, 0.55);
-      --glass-border: rgba(255, 255, 255, 0.18);
-      --glass-border-dark: rgba(255, 255, 255, 0.08);
-      --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
-      --glass-shadow-dark: 0 8px 32px rgba(0, 0, 0, 0.3);
-      --glass-blur: 16px;
-      --glass-radius: 16px;
-      /* 强调色 —— 弃用蓝紫，改暖中性琥珀。
-         存成 "R G B" 空格通道，是为了让 rgb(var(--glass-accent-rgb) / 0.15)
-         这类带透明度的写法能共用同一个色（hex 做不到）。
-         暖中性：蓝紫压在暖调照片上是冲突的，玻璃和壁纸同族才不脏。
-         包一层 var(--glass-accent-light-rgb, 默认值) 是为了让 lib/glassAccent.js
-         能把 config 指定色 / 壁纸取色结果写进 --glass-accent-light-rgb，
-         内联变量永远压过这里的样式表默认值，不涉及优先级之争。 */
-      --glass-accent-rgb: var(--glass-accent-light-rgb, 180 83 9);
-      --glass-accent-strong-rgb: var(--glass-accent-strong-light-rgb, 146 64 14);
-      --glass-accent-alt-rgb: var(--glass-accent-alt-light-rgb, 194 65 12);
-      --glass-accent-deep-rgb: var(--glass-accent-deep-light-rgb, 120 53 15);
+      /* 玻璃面接近纸白：保证阅读区是纸感而不是被壁纸洗成灰。
+         仍保留 backdrop-filter，折射在卡片边缘可见（透镜卡片由 useLensBackdrop
+         覆盖成 url(#id)，不受这里影响）。 */
+      /* 玻璃面：这是 Glass 主题，一切面都是玻璃 —— 没有实心纸。
+         --glass-bg 是 chrome（顶栏、底栏、悬浮键）的透光面；
+         --paper-bg 是内容面（文章、侧栏），比 chrome 稍厚一点、模糊更重，
+         用来压住正文对比度，但它仍然是"透光的玻璃"，不是实心固体。
+         层级的差别靠模糊半径、透光率和描边高光来区分，不靠把某一层做成实心。 */
+      --glass-bg: rgba(248, 242, 232, 0.58);
+      --paper-bg: rgba(246, 238, 224, 0.5);
+      --paper-bg-solid: rgba(248, 242, 232, 0.7);
+      --paper-inset: rgba(255, 255, 255, 0.18);
+      --glass-border: rgba(255, 255, 255, 0.42);
+      --glass-border-strong: rgba(255, 255, 255, 0.7);
+      /* 玻璃的边：1px 亮边（specular）+ 极浅的环境影。
+         高光在上沿、暗边在下沿，是玻璃片而不是纸片的关键。 */
+      --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.62),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.2), 0 10px 30px -18px rgba(46, 36, 26, 0.55);
+      --glass-shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.7),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.24), 0 16px 40px -20px rgba(46, 36, 26, 0.6);
+      --dock-bg: rgba(248, 242, 232, 0.62);
+      --glass-blur: 20px;
+      --glass-radius: 18px;
+      /* 三个文本角色，全部从暖墨里来，不用纯黑也不用纯灰 */
+      --ink-1: #241d17;
+      --ink-2: #332a22;
+      --ink-3: #63594e;
+      /* 字体分工：标题衬线（书页）、正文系统无衬线、数字与元信息等宽 */
+      --font-display: Bitter, 'Noto Serif SC', 'Songti SC', SimSun, Georgia,
+        'Times New Roman', serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo,
+        Consolas, 'Liberation Mono', monospace;
+      /* 强调色 —— 石墨（graphite），不是彩色。
+         玻璃的材质感本身就够有辨识度，再压一个高饱和的彩色只会和壁纸抢戏
+         （之前的赤陶红就是这个问题）。链接/选中/焦点一律用墨色深浅表达，
+         整页唯一的颜色交给壁纸照片。
+         仍保留 "R G B" 通道写法和 lib/glassAccent.js 的注入位，方便随时换色。 */
+      --glass-accent-rgb: var(--glass-accent-light-rgb, 36 29 23);
+      --glass-accent-strong-rgb: var(--glass-accent-strong-light-rgb, 12 10 8);
+      --glass-accent-alt-rgb: var(--glass-accent-alt-light-rgb, 78 68 58);
+      --glass-accent-deep-rgb: var(--glass-accent-deep-light-rgb, 20 16 12);
       /* 苹果风格缓动：交互统一用 --ease-apple；需要更柔和的位移用 --ease-soft */
       --ease-apple: cubic-bezier(0.16, 1, 0.3, 1);
       --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
       color-scheme: light;
       min-height: 100vh;
-      background:
-        radial-gradient(ellipse 80% 60% at 20% 10%, rgb(var(--glass-accent-rgb) / 0.12), transparent),
-        radial-gradient(ellipse 70% 50% at 80% 20%, rgb(var(--glass-accent-rgb) / 0.08), transparent),
-        radial-gradient(ellipse 60% 40% at 50% 80%, rgb(var(--glass-accent-rgb) / 0.06), transparent),
-        linear-gradient(135deg, #fafaf9 0%, #f5f5f4 45%, #fafaf9 100%);
+      /* 纸：干净的暖白纸面，不放彩色 wash（那会让玻璃面发脏）。
+         有壁纸时由 .glass-bg-image 覆盖这一层，折射仍然采样壁纸。 */
+      background: #f7f4ee;
       background-attachment: fixed;
     }
 
-    /* 图片壁纸：Notion 站点封面（或 LIQUID_BG_IMAGE）当全站壁纸，Hexo 主题 banner 的做法。
-       --glass-bg-image / --glass-veil* 由 themes/Glass/index.js 内联注入；
-       蒙版压住图片对比度，保证玻璃卡片上的文字仍然可读。 */
+    /* 图片壁纸：Notion 站点封面（或 LIQUID_BG_IMAGE）当全站壁纸。
+       三层：暖色蒙版 → 暖色「染色」层 → 照片。
+       中间那层用 background-blend-mode: color 把照片染成暖调单色：冷蓝天空的封面
+       不再跟暖色玻璃打架，但照片的明暗结构保留着 —— 玻璃要折射的正是这些结构，
+       所以蒙版只能压到 0.16，不能把照片洗平（洗平了玻璃就只剩一块白板）。
+       --glass-bg-image / --glass-veil* 由 themes/Glass/index.js 内联注入。 */
     #theme-glass.glass-bg-image {
+      /* 底色 + 照片用 screen 混合：暗部被提到暖米色，亮部保留（高调照片的常规处理）。
+         最后压一层同色系的柔光渐变，让页面有一点光从上方来的体积感 ——
+         单一暖色内部的明度变化，不是彩色 wash。 */
+      /* 背景采样是折射的原料，所以壁纸必须保留真实的明暗结构 —— 不能洗成白墙。
+         color 混合把照片染成暖沙单色，0.26 的暖蒙版只压高光；
+         外圈一层同色系的柔光做体积感，不是彩色 wash。 */
       background:
+        radial-gradient(58% 46% at 26% 0%, rgba(250, 245, 236, 0.5), transparent 100%),
+        radial-gradient(120% 90% at 50% 0%, rgba(255, 248, 234, 0) 45%, rgba(142, 116, 87, 0.08) 100%),
         linear-gradient(var(--glass-veil), var(--glass-veil)),
-        var(--glass-bg-image) center / cover no-repeat;
+        linear-gradient(#b3936f, #b3936f),
+        var(--glass-bg-image) center 68% / cover no-repeat;
+      background-blend-mode: normal, normal, normal, color, normal;
       background-attachment: fixed;
     }
 
     .dark #theme-glass {
-      --glass-bg: rgba(20, 20, 35, 0.55);
-      --glass-border: rgba(255, 255, 255, 0.08);
-      --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-      /* 暗色下强调色提亮，否则深底上压不住。
+      --glass-bg: rgba(30, 27, 24, 0.5);
+      --paper-bg: rgba(30, 27, 24, 0.48);
+      --paper-bg-solid: rgba(30, 26, 23, 0.65);
+      --paper-inset: rgba(255, 255, 255, 0.05);
+      --dock-bg: rgba(34, 30, 26, 0.62);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-border-strong: rgba(255, 255, 255, 0.26);
+      --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.04), 0 12px 32px -18px rgba(0, 0, 0, 0.9);
+      --glass-shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.2),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.06), 0 18px 44px -20px rgba(0, 0, 0, 0.95);
+      --ink-1: #f2ebdf;
+      --ink-2: #bcb1a2;
+      --ink-3: #8b8175;
+      /* 暗色下强调色提亮成浅墨，否则深底上压不住。
          暗色走 --glass-accent-dark-*，由 lib/glassAccent.js 写在 <html> 上
          （.dark 就在 <html> 上，靠继承落到 #theme-glass）。 */
-      --glass-accent-rgb: var(--glass-accent-dark-rgb, 251 191 36);
-      --glass-accent-strong-rgb: var(--glass-accent-strong-dark-rgb, 252 211 77);
-      --glass-accent-alt-rgb: var(--glass-accent-alt-dark-rgb, 251 146 60);
-      --glass-accent-deep-rgb: var(--glass-accent-deep-dark-rgb, 245 158 11);
+      --glass-accent-rgb: var(--glass-accent-dark-rgb, 240 233 222);
+      --glass-accent-strong-rgb: var(--glass-accent-strong-dark-rgb, 255 252 246);
+      --glass-accent-alt-rgb: var(--glass-accent-alt-dark-rgb, 206 197 184);
+      --glass-accent-deep-rgb: var(--glass-accent-deep-dark-rgb, 224 216 204);
       color-scheme: dark;
-      background:
-        radial-gradient(ellipse 80% 60% at 20% 10%, rgb(var(--glass-accent-rgb) / 0.1), transparent),
-        radial-gradient(ellipse 70% 50% at 80% 20%, rgb(var(--glass-accent-rgb) / 0.07), transparent),
-        radial-gradient(ellipse 60% 40% at 50% 80%, rgb(var(--glass-accent-rgb) / 0.05), transparent),
-        linear-gradient(135deg, #0c0a09 0%, #1c1917 45%, #0c0a09 100%);
+      /* 墨：干净的深墨底，不放彩色 wash。 */
+      background: #171512;
       background-attachment: fixed;
     }
 
+    /* 暗色壁纸：照片只留一点纹理，不能留亮度 —— 深底上任何一块亮沙地
+       都会把整页的层级毁掉。用 0.88 的近黑暖调压住，剩下的是织物感。 */
     .dark #theme-glass.glass-bg-image {
       background:
-        linear-gradient(var(--glass-veil-dark), var(--glass-veil-dark)),
-        var(--glass-bg-image) center / cover no-repeat;
+        linear-gradient(rgba(11, 9, 7, 0.88), rgba(11, 9, 7, 0.88)),
+        var(--glass-bg-image) center 68% / cover no-repeat;
+      background-blend-mode: normal;
       background-attachment: fixed;
     }
 
@@ -138,20 +302,98 @@ const Style = () => {
       position: relative;
       overflow: hidden;
       background: var(--glass-bg);
-      backdrop-filter: blur(var(--glass-blur));
-      -webkit-backdrop-filter: blur(var(--glass-blur));
+      backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--glass-radius);
+      box-shadow: var(--glass-shadow);
+      /* 只动会变的属性：之前是 transform/opacity/shadow/border 一起 0.3s，
+         加上四个光晕变量，鼠标一动整块玻璃都在重绘 */
+      transition:
+        background-color 0.16s var(--ease-soft),
+        border-color 0.16s var(--ease-soft),
+        box-shadow 0.16s var(--ease-soft);
+    }
+
+    /* ========== 内容面：玻璃，比 chrome 厚一档 ========== */
+    /* 正文要读，所以这里的透光率比顶栏低、模糊半径更大（24px）——
+       背后的照片被糊成色块，文字对比度稳；但照片的光和色仍然透进来，
+       边缘还能看到 1px 亮边。这就是 Glass 主题该有的面。
+       之前把它做成 97% 的实心纸，等于把主题的名字改了。 */
+    #theme-glass .glass-paper {
+      position: relative;
+      background: var(--paper-bg);
+      backdrop-filter: blur(24px) saturate(1.7);
+      -webkit-backdrop-filter: blur(24px) saturate(1.7);
       border: 1px solid var(--glass-border);
       border-radius: var(--glass-radius);
       box-shadow: var(--glass-shadow);
       transition:
-        transform 0.3s var(--ease-apple),
-        opacity 0.3s var(--ease-apple),
-        box-shadow 0.3s var(--ease-apple),
-        border-color 0.3s var(--ease-apple),
-        --glow-x 90ms linear,
-        --glow-y 90ms linear,
-        --mouse-x 120ms linear,
-        --mouse-y 120ms linear;
+        border-color 0.16s var(--ease-soft),
+        box-shadow 0.16s var(--ease-soft);
+    }
+
+    .dark #theme-glass .glass-paper {
+      background: var(--paper-bg);
+      border-color: var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    /* 顶栏永远是浅色 chrome，不受壁纸那块暗区影响 —— 文字要压得住 */
+    #theme-glass #glass-infobar {
+      background: rgba(250, 246, 238, 0.74);
+    }
+
+    .dark #theme-glass #glass-infobar {
+      background: rgba(30, 27, 24, 0.78);
+    }
+
+    /* ========== 排版工具：衬线标题 / 等宽数字 / 书脊线 ========== */
+    #theme-glass .glass-display {
+      font-family: var(--font-display);
+      font-weight: 400;
+      letter-spacing: 0;
+      color: var(--ink-1);
+    }
+
+    #theme-glass .glass-mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0;
+    }
+
+    /* 签名细节：2px 赤陶书脊线。只出现在栏目名与选中项之前，别处不用。 */
+    #theme-glass .glass-spine::before {
+      content: '';
+      display: inline-block;
+      width: 2px;
+      height: 0.9em;
+      margin-right: 10px;
+      vertical-align: -0.08em;
+      border-radius: 1px;
+      background: rgb(var(--glass-accent-rgb));
+    }
+
+    /* 公告里的链接：默认带下划线的蓝/赤陶链接在正文里像 2005 年的网页，
+       这里收成墨色 + 一条赤陶细下边线，hover 才亮起来 */
+    #theme-glass #announcement-content a {
+      color: var(--ink-1);
+      text-decoration: none;
+      border-bottom: 1px solid rgb(var(--glass-accent-rgb) / 0.35);
+      transition: color 0.14s var(--ease-soft), border-color 0.14s var(--ease-soft);
+    }
+
+    #theme-glass #announcement-content a:hover {
+      color: rgb(var(--glass-accent-deep-rgb));
+      border-bottom-color: rgb(var(--glass-accent-rgb));
+    }
+
+    #theme-glass #announcement-content p {
+      margin: 0 0 6px;
+    }
+
+    #theme-glass #announcement-content > div > div:last-child p:last-child {
+      margin-bottom: 0;
     }
 
     /* ========== 卡片交互光晕（Win10 21H2 任务栏风格） ========== */
@@ -266,20 +508,21 @@ const Style = () => {
       );
     }
 
-    .dark #theme-glass .glass-card {
-      background: var(--glass-bg-dark);
-      border-color: var(--glass-border-dark);
-      box-shadow: var(--glass-shadow-dark);
+    /* 鼠标跟随的赤陶光晕整层停用：每块玻璃都在发光，等于没有焦点。
+       伪元素留着不删，是为了不碰下面 1400 行里对 ::before/::after 的其它引用。 */
+    #theme-glass .glass-card::before,
+    #theme-glass .glass-card::after,
+    #theme-glass .glass-post-item::before,
+    #theme-glass .glass-post-item::after,
+    #theme-glass .glass-sidebar::before,
+    #theme-glass .glass-sidebar::after,
+    #theme-glass .algolia-glass-card::before,
+    #theme-glass .algolia-glass-card::after {
+      display: none;
     }
 
     #theme-glass .glass-card:hover {
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
-      border-color: rgba(255, 255, 255, 0.3);
-    }
-
-    .dark #theme-glass .glass-card:hover {
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
-      border-color: rgba(255, 255, 255, 0.15);
+      border-color: var(--glass-border-strong);
     }
 
     /* ========== 评论区卡片：触屏端不吃 backdrop-filter ==========
@@ -313,133 +556,133 @@ const Style = () => {
 
     /* ========== 玻璃按钮 ========== */
     #theme-glass .glass-btn {
-      background: var(--glass-bg);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: var(--paper-inset);
       border: 1px solid var(--glass-border);
-      border-radius: 12px;
+      border-radius: 10px;
       padding: 8px 16px;
       cursor: pointer;
-      transition: all 0.25s var(--ease-apple);
       font-size: 14px;
+      color: var(--ink-1);
+      transition:
+        background-color 0.14s var(--ease-soft),
+        border-color 0.14s var(--ease-soft),
+        color 0.14s var(--ease-soft);
     }
 
     #theme-glass .glass-btn:hover {
-      background: rgba(255, 255, 255, 0.35);
-      border-color: rgba(255, 255, 255, 0.35);
-      transform: translateY(-1px);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+      background: transparent;
+      border-color: var(--glass-border-strong);
     }
 
     .dark #theme-glass .glass-btn {
-      background: rgba(255, 255, 255, 0.06);
-      border-color: rgba(255, 255, 255, 0.08);
-      color: #e5e7eb;
+      background: var(--paper-inset);
+      border-color: var(--glass-border);
+      color: var(--ink-1);
     }
 
     .dark #theme-glass .glass-btn:hover {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: rgba(255, 255, 255, 0.15);
+      background: transparent;
+      border-color: var(--glass-border-strong);
     }
 
-    /* ========== 玻璃搜索框（CSS 回退） ========== */
+    /* ========== 搜索框：纸面上的一个凹槽，不是发光框 ========== */
     #theme-glass .glass-search {
-      background: var(--glass-bg);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: var(--paper-inset);
       border: 1px solid var(--glass-border);
-      border-radius: 14px;
-      transition: all 0.3s var(--ease-apple);
+      border-radius: 9px;
+      transition:
+        border-color 0.14s var(--ease-soft),
+        background-color 0.14s var(--ease-soft);
     }
 
     #theme-glass .glass-search:focus-within {
-      border-color: rgb(var(--glass-accent-rgb));
-      box-shadow: 0 0 0 3px rgb(var(--glass-accent-rgb) / 0.15);
+      background: transparent;
+      border-color: rgb(var(--glass-accent-rgb) / 0.5);
+      box-shadow: 0 0 0 1.5px rgb(var(--glass-accent-rgb) / 0.25);
     }
 
-    /* ========== 玻璃标签 ========== */
+    /* ========== 标签：小方角，不用胶囊 ========== */
     #theme-glass .glass-tag {
-      background: var(--glass-bg);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+      background: var(--paper-inset);
       border: 1px solid var(--glass-border);
-      border-radius: 8px;
-      padding: 4px 10px;
+      border-radius: 6px;
+      padding: 3px 8px;
       font-size: 12px;
-      transition: all 0.2s var(--ease-apple);
+      line-height: 1.5;
+      color: var(--ink-2);
+      transition:
+        color 0.14s var(--ease-soft),
+        background-color 0.14s var(--ease-soft),
+        border-color 0.14s var(--ease-soft);
       cursor: pointer;
     }
 
     #theme-glass .glass-tag:hover {
-      background: rgb(var(--glass-accent-rgb) / 0.15);
-      border-color: rgb(var(--glass-accent-rgb) / 0.3);
-      color: rgb(var(--glass-accent-rgb));
+      background: rgb(var(--glass-accent-rgb) / 0.08);
+      border-color: rgb(var(--glass-accent-rgb) / 0.28);
+      color: rgb(var(--glass-accent-deep-rgb));
     }
 
-    /* ========== 文章列表项玻璃效果 ========== */
+    /* ========== 文章卡：一片厚玻璃 ========== */
     #theme-glass .glass-post-item {
       position: relative;
-      background: var(--glass-bg);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: var(--paper-bg);
+      backdrop-filter: blur(24px) saturate(1.7);
+      -webkit-backdrop-filter: blur(24px) saturate(1.7);
       border: 1px solid var(--glass-border);
       border-radius: var(--glass-radius);
       box-shadow: var(--glass-shadow);
-      /* 注意：transition: all 不覆盖自定义属性，光晕变量必须显式列出来 */
       transition:
-        all 0.35s var(--ease-apple),
-        --glow-x 90ms linear,
-        --glow-y 90ms linear,
-        --mouse-x 120ms linear,
-        --mouse-y 120ms linear;
+        border-color 0.16s var(--ease-soft),
+        box-shadow 0.16s var(--ease-soft);
       overflow: hidden;
     }
 
     .dark #theme-glass .glass-post-item {
-      background: var(--glass-bg-dark);
-      border-color: var(--glass-border-dark);
-      box-shadow: var(--glass-shadow-dark);
+      background: var(--paper-bg);
+      border-color: var(--glass-border);
+      box-shadow: var(--glass-shadow);
     }
 
+    /* hover 只做边框高光的一步变化，不做位移/缩放（位移会让整卡跳动） */
     #theme-glass .glass-post-item:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.15);
-      border-color: rgba(255, 255, 255, 0.3);
+      border-color: var(--glass-border-strong);
+      box-shadow: var(--glass-shadow-raised);
     }
 
-    .dark #theme-glass .glass-post-item:hover {
-      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
-      border-color: rgba(255, 255, 255, 0.12);
-    }
-
-    /* ========== 侧边栏玻璃 ========== */
+    /* ========== 侧边栏：同一片玻璃，稍微薄一点 ========== */
     #theme-glass .glass-sidebar {
       position: relative;
       overflow: hidden;
-      background: var(--glass-bg);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      background: var(--paper-bg);
+      backdrop-filter: blur(28px) saturate(1.6);
+      -webkit-backdrop-filter: blur(28px) saturate(1.6);
       border: 1px solid var(--glass-border);
       border-radius: var(--glass-radius);
       box-shadow: var(--glass-shadow);
-      /* 光晕变量的插值（本元素原本没有 transition，直接加不影响其他属性） */
       transition:
-        --glow-x 90ms linear,
-        --glow-y 90ms linear,
-        --mouse-x 120ms linear,
-        --mouse-y 120ms linear;
+        border-color 0.16s var(--ease-soft),
+        box-shadow 0.16s var(--ease-soft);
+    }
+
+    /* 侧栏常驻在视口里，背后可能是壁纸的暗部（夜空/阴影），
+       给它比文章卡更厚的暖色玻璃，文字才不会掉进背景里。 */
+    #theme-glass .glass-sidebar {
+      background: rgba(248, 242, 232, 0.62);
     }
 
     .dark #theme-glass .glass-sidebar {
-      background: var(--glass-bg-dark);
-      border-color: var(--glass-border-dark);
+      background: rgba(30, 27, 24, 0.6);
+    }
+
+    .dark #theme-glass .glass-sidebar {
+      background: var(--paper-bg);
+      border-color: var(--glass-border);
     }
 
     /* ========== 悬浮按钮玻璃 ========== */
     #theme-glass .glass-float-btn {
-      background: var(--glass-bg);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      background: var(--paper-bg);
       border: 1px solid var(--glass-border);
       border-radius: 50%;
       width: 40px;
@@ -448,37 +691,37 @@ const Style = () => {
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: all 0.3s var(--ease-apple);
+      transition:
+        background-color 0.14s var(--ease-soft),
+        border-color 0.14s var(--ease-soft);
       box-shadow: var(--glass-shadow);
     }
 
     #theme-glass .glass-float-btn:hover {
-      transform: scale(1.1);
-      border-color: rgba(255, 255, 255, 0.35);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+      border-color: var(--glass-border-strong);
     }
 
     .dark #theme-glass .glass-float-btn {
-      background: rgba(30, 30, 50, 0.6);
+      background: var(--paper-bg);
     }
 
-    /* ========== 链接样式 ========== */
+    /* ========== 链接：纸上的赤陶字，用深一档保证 4.5:1 ========== */
     #theme-glass .glass-link {
-      color: rgb(var(--glass-accent-rgb));
+      color: rgb(var(--glass-accent-deep-rgb));
       text-decoration: none;
-      transition: color 0.2s var(--ease-apple);
+      transition: color 0.14s var(--ease-soft);
     }
 
     #theme-glass .glass-link:hover {
-      color: rgb(var(--glass-accent-strong-rgb));
-    }
-
-    .dark #theme-glass .glass-link {
       color: rgb(var(--glass-accent-rgb));
     }
 
-    .dark #theme-glass .glass-link:hover {
+    .dark #theme-glass .glass-link {
       color: rgb(var(--glass-accent-alt-rgb));
+    }
+
+    .dark #theme-glass .glass-link:hover {
+      color: rgb(var(--glass-accent-strong-rgb));
     }
 
     /* ========== 滚动条 ========== */
@@ -553,12 +796,9 @@ const Style = () => {
       box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
     }
 
-    /* 标题渐变 */
+    /* 标题：单色赤陶，不用 hue 渐变 */
     #theme-glass #search-wrapper .text-2xl {
-      background: linear-gradient(135deg, rgb(var(--glass-accent-rgb)), rgb(var(--glass-accent-alt-rgb)), rgb(var(--glass-accent-deep-rgb))) !important;
-      -webkit-background-clip: text !important;
-      -webkit-text-fill-color: transparent !important;
-      background-clip: text !important;
+      color: rgb(var(--glass-accent-rgb)) !important;
     }
 
     /* 关闭按钮 */
@@ -651,9 +891,9 @@ const Style = () => {
 
     #theme-glass #search-wrapper ul li.bg-blue-600,
     .dark #theme-glass #search-wrapper ul li.bg-blue-600 {
-      background: linear-gradient(135deg, rgb(var(--glass-accent-rgb) / 0.92), rgb(var(--glass-accent-alt-rgb) / 0.92)) !important;
-      border-color: rgb(var(--glass-accent-rgb) / 0.5) !important;
-      box-shadow: 0 4px 16px rgb(var(--glass-accent-rgb) / 0.3) !important;
+      background: rgb(var(--glass-accent-rgb)) !important;
+      border-color: rgb(var(--glass-accent-rgb)) !important;
+      color: #fff !important;
     }
 
     .dark #theme-glass #search-wrapper ul li:hover {
@@ -679,10 +919,9 @@ const Style = () => {
     }
 
     #theme-glass #search-wrapper .cursor-pointer.w-6.font-bold {
-      background: linear-gradient(135deg, rgb(var(--glass-accent-rgb)), rgb(var(--glass-accent-alt-rgb))) !important;
-      border-color: rgb(var(--glass-accent-rgb) / 0.5) !important;
+      background: rgb(var(--glass-accent-rgb)) !important;
+      border-color: rgb(var(--glass-accent-rgb)) !important;
       color: white !important;
-      box-shadow: 0 2px 8px rgb(var(--glass-accent-rgb) / 0.3) !important;
     }
 
     .dark #theme-glass #search-wrapper .cursor-pointer.w-6 {
@@ -692,8 +931,8 @@ const Style = () => {
     }
 
     .dark #theme-glass #search-wrapper .cursor-pointer.w-6.font-bold {
-      background: linear-gradient(135deg, rgb(var(--glass-accent-rgb)), rgb(var(--glass-accent-alt-rgb))) !important;
-      color: white !important;
+      background: rgb(var(--glass-accent-rgb)) !important;
+      color: #171512 !important;
     }
 
     /* 遮罩层 */
@@ -1118,53 +1357,53 @@ const Style = () => {
     /* ========== 列表排列切换按钮 ========== */
     #theme-glass .glass-layout-toggle {
       display: inline-flex;
-      gap: 4px;
-      padding: 4px;
-      border-radius: 14px;
-      background: rgba(255, 255, 255, 0.2);
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      gap: 2px;
+      padding: 3px;
+      border-radius: 10px;
+      background: var(--paper-inset);
+      border: 1px solid var(--glass-border);
     }
 
     .dark #theme-glass .glass-layout-toggle {
-      background: rgba(15, 15, 25, 0.35);
-      border-color: rgba(255, 255, 255, 0.08);
+      background: var(--paper-inset);
+      border-color: var(--glass-border);
     }
 
     #theme-glass .glass-layout-btn {
-      width: 34px;
-      height: 34px;
+      width: 28px;
+      height: 28px;
       border: none;
-      border-radius: 10px;
+      border-radius: 7px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 14px;
-      color: #6b7280;
+      font-size: 12px;
+      color: var(--ink-3);
       background: transparent;
       cursor: pointer;
-      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: color 0.14s var(--ease-soft), background-color 0.14s var(--ease-soft);
     }
 
     #theme-glass .glass-layout-btn:hover {
-      color: rgb(var(--glass-accent-strong-rgb));
-      background: rgb(var(--glass-accent-rgb) / 0.08);
+      color: var(--ink-1);
+      background: transparent;
     }
 
+    /* 选中 = 一个纸面小台阶 + 发丝线，不是纯黑方块 */
     #theme-glass .glass-layout-btn.active {
-      background: #000000;
-      color: #fff;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      background: var(--paper-bg-solid);
+      color: var(--ink-1);
+      box-shadow: 0 0 0 1px var(--glass-border);
     }
 
     .dark #theme-glass .glass-layout-btn {
-      color: #9ca3af;
+      color: var(--ink-3);
     }
 
     .dark #theme-glass .glass-layout-btn.active {
-      background: #000000;
-      color: #ffffff;
+      background: var(--paper-bg-solid);
+      color: var(--ink-1);
+      box-shadow: 0 0 0 1px var(--glass-border);
     }
 
     /* ========== 网格悬停展开布局：指针靠近的卡片展开、其余模糊 ========== */
@@ -1204,19 +1443,14 @@ const Style = () => {
     #theme-glass .glass-scroll-container {
       position: relative;
       overflow: hidden;
-      border-radius: 28px;
+      border-radius: 10px;
       border: 1px solid var(--glass-border);
-      background:
-        radial-gradient(ellipse 90% 50% at 50% 0%, rgb(var(--glass-accent-rgb) / 0.08), transparent),
-        var(--glass-bg);
-      box-shadow: var(--glass-shadow);
+      background: var(--paper-inset);
     }
 
     .dark #theme-glass .glass-scroll-container {
-      border-color: var(--glass-border-dark);
-      background:
-        radial-gradient(ellipse 90% 50% at 50% 0%, rgb(var(--glass-accent-rgb) / 0.1), transparent),
-        var(--glass-bg-dark);
+      border-color: var(--glass-border);
+      background: var(--paper-inset);
     }
 
     #theme-glass .glass-scroll-head {
@@ -1224,17 +1458,12 @@ const Style = () => {
       align-items: center;
       gap: 8px;
       padding: 16px 20px 6px;
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: 0.05em;
-      color: #6b7280;
-      text-transform: uppercase;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0;
+      color: #5e554a;
     }
 
-    #theme-glass .glass-scroll-head i {
-      color: rgb(var(--glass-accent-rgb));
-      font-size: 12px;
-    }
 
     .dark #theme-glass .glass-scroll-head {
       color: #9ca3af;
@@ -1263,10 +1492,10 @@ const Style = () => {
       gap: 3px;
       width: 100%;
       padding: 13px 18px;
-      border-radius: 16px;
+      border-radius: 14px;
       border: 1px solid var(--glass-border);
-      background: var(--glass-bg);
-      backdrop-filter: blur(3px) saturate(150%);
+      background: var(--paper-inset);
+      backdrop-filter: blur(6px) saturate(150%);
       -webkit-backdrop-filter: blur(3px) saturate(150%);
       box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05), inset 0 1px 1px rgba(255, 255, 255, 0.25);
       text-align: left;
@@ -1314,9 +1543,9 @@ const Style = () => {
     }
 
     .dark #theme-glass .glass-scroll-card {
-      border-color: var(--glass-border-dark);
-      background: rgba(25, 25, 40, 0.4);
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.05);
+      border-color: var(--glass-border);
+      background: var(--paper-bg-solid);
+      box-shadow: none;
     }
 
     .dark #theme-glass .glass-scroll-card-title {
@@ -1354,12 +1583,12 @@ const Style = () => {
       display: block;
       height: 100%;
       width: 32%;
-      background: linear-gradient(90deg, transparent, #0088ff, transparent);
+      background: rgb(var(--glass-accent-rgb));
       animation: glass-progress 900ms var(--ease-apple) infinite;
     }
 
     .dark #theme-glass .glass-route-progress > span {
-      background: linear-gradient(90deg, transparent, #0091ff, transparent);
+      background: rgb(var(--glass-accent-rgb));
     }
 
     @keyframes glass-progress {

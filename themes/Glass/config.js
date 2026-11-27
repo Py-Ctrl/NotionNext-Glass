@@ -6,17 +6,20 @@
  */
 const CONFIG = {
 
-  // 玻璃主题色（暖中性琥珀，蓝紫已弃用）
+  // 玻璃主题色 —— 石墨（graphite），不再是彩色。
+  //
+  // 玻璃材质本身就是这个主题的辨识度；再压一个高饱和的彩色（之前是赤陶红）
+  // 只会和壁纸照片抢戏。整页唯一的颜色留给壁纸，链接/选中/焦点用墨色深浅表达。
   //
   // LIQUID_GLASS_ACCENT 填色值则固定使用；留空 '' 表示自动取壁纸主色
-  //   —— 从 Notion 封面 / LIQUID_BG_IMAGE 里提取主色，玻璃与照片同族，
-  //      不会再出现「蓝紫压在夕阳照片上」的脏感。取色失败时用下面的兜底色。
+  //   —— 从 Notion 封面 / LIQUID_BG_IMAGE 里提取主色，玻璃与照片同族。
+  //   注意：壁纸是日落/暖调照片时，自动取色会取样出橙红，想保持石墨就关掉 AUTO。
   // LIQUID_GLASS_ACCENT_AUTO 关掉则永远用固定色，不做取色请求。
   // PRIMARY / SECONDARY 已废弃：主色/辅色现在都由 ACCENT 一个值推导
   //   （--glass-accent-rgb / -strong / -alt / -deep），见 themes/Glass/style.js。
-  LIQUID_GLASS_ACCENT: process.env.NEXT_PUBLIC_THEME_LIQUID_GLASS_ACCENT || '',
-  LIQUID_GLASS_ACCENT_AUTO: true,
-  LIQUID_GLASS_FALLBACK_ACCENT: '#b45309',
+  LIQUID_GLASS_ACCENT: process.env.NEXT_PUBLIC_THEME_LIQUID_GLASS_ACCENT || '#241d17',
+  LIQUID_GLASS_ACCENT_AUTO: false,
+  LIQUID_GLASS_FALLBACK_ACCENT: '#241d17',
 
   // 菜单配置
   LIQUID_MENU_CATEGORY: true,
@@ -59,11 +62,11 @@ const CONFIG = {
   // 注意：透镜折射采样的是这块背景，纯色/纯渐变背景本身没有细节可折射，
   // 只有文字和卡片边缘能看出折射；有纹理的图能让整条底栏的折射更明显。
   LIQUID_BG_IMAGE: process.env.NEXT_PUBLIC_THEME_LIQUID_BG_IMAGE || '',
-  // 壁纸蒙版：图片模式下叠在图片之上，压低图片对比度，保证玻璃卡片上的文字仍然可读。
-  // 注意这是"白色蒙版"——值越大照片越淡、越像灰底（0.55 时整张图会被洗成中灰），
-  // 浅色模式给 0.2 左右既能压住高光又不削平对比度；不想要蒙版就设成 transparent。
-  LIQUID_BG_VEIL: process.env.NEXT_PUBLIC_THEME_LIQUID_BG_VEIL || 'rgba(255,255,255,0.2)',
-  LIQUID_BG_VEIL_DARK: process.env.NEXT_PUBLIC_THEME_LIQUID_BG_VEIL_DARK || 'rgba(8,8,18,0.6)',
+  // 壁纸蒙版：图片模式下叠在图片之上，压低图片对比度，保证纸面上的文字仍然可读。
+  // 之前 0.28 的冷白蒙版 + 冷蓝天空壁纸 = 整页发白、卡片像 A4 纸贴在阴天里。
+  // 改成偏暖的米色蒙版（数值提高）：照片变成"窗外的暖光"，纸面才有落点。
+  LIQUID_BG_VEIL: process.env.NEXT_PUBLIC_THEME_LIQUID_BG_VEIL || 'rgba(238,229,215,0.26)',
+  LIQUID_BG_VEIL_DARK: process.env.NEXT_PUBLIC_THEME_LIQUID_BG_VEIL_DARK || 'rgba(8,7,6,0.74)',
 
   // 翻页模式每页文章数（优先级：Notion 配置 > 此处 > conf/post.config.js）
   // 站点文章较少时把它调小，保证能翻页（例如 12 篇 → 6/页 → 2 页）

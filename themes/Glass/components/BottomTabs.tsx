@@ -57,9 +57,10 @@ const IND_CONTAINER_GROW_DP = 16
 // 不动、形状像空心椭圆的死角（tab 文字正好整块落在里面）。0.25 让中间保留
 // 3.5px 位移：整块玻璃都在折射，且剖面两端斜率为 0，不会出现接缝或折痕。
 const LENS_FLOOR = 0.25
-// 原版强调色：light #0088FF / dark #0091FF
-const ACCENT_LIGHT = '#0088FF'
-const ACCENT_DARK = '#0091FF'
+// 强调色：纸与墨 · 赤陶（与 style.js / config.js 的 --glass-accent 一致）
+// 之前这里是原版的 #0088FF 蓝色，换配色后底栏选中态会和整站冲突。
+const ACCENT_LIGHT = '#241d17'
+const ACCENT_DARK = '#f0e9de'
 
 // --- 性能开关 ---
 // 容器位移图降采样倍率（位移场平滑，降采样视觉无损）
@@ -229,12 +230,15 @@ const BottomTabs = (props) => {
     }
   }, [isDesktop])
 
+  // 底栏只压字与图标，不改容器几何：CONTAINER_H/GLASS_H 是透镜位移图的输入，
+  // 动它要重算整张折射图，容易把标签挤到胶囊外面。19px 图标 + 11px 常规字重
+  // 已经把这条玻璃带的视觉重量压下来了。
   const CONTAINER_H = Math.round((isDesktop ? 76 : 64) * uiScale)
   const GLASS_H = Math.round((isDesktop ? 68 : 56) * uiScale)
   const GLASS_PAD = (CONTAINER_H - GLASS_H) / 2
-  const TAB_WIDTH = Math.round((isDesktop ? 96 : 76) * uiScale)
-  const ICON_SIZE = Math.round((isDesktop ? 24 : 20) * uiScale)
-  const FONT_SIZE = Math.round((isDesktop ? 13 : 11) * uiScale)
+  const TAB_WIDTH = Math.round((isDesktop ? 88 : 72) * uiScale)
+  const ICON_SIZE = Math.round((isDesktop ? 19 : 18) * uiScale)
+  const FONT_SIZE = Math.round((isDesktop ? 11 : 10) * uiScale)
 
   React.useEffect(() => { routerRef.current = router }, [router])
   React.useEffect(() => { subMenuOpenRef.current = subMenuOpen }, [subMenuOpen])
@@ -968,13 +972,17 @@ const BottomTabs = (props) => {
   }
 
   // SVG 透镜底栏：backdrop-filter 直接采样真实页面，feDisplacementMap 做透镜折射。
-  // 1:1 原版：选中项图标+文字染 accent 蓝（fgTexture tint 掩膜），
+  // 选中项图标+文字染 accent 赤陶（fgTexture tint 掩膜），
   // 指示器胶囊全透明，静止仅 10% 暗化，按压时折射/高光/阴影 ramp + ×1.393 放大
   if (svgLens) {
-    const accent = isDarkMode ? ACCENT_DARK : ACCENT_LIGHT
-    const contentColor = isDarkMode ? '#ffffff' : '#000000'
-    const dimColor = isDarkMode ? '#ffffff' : '#000000'
-    const textHalo = isDarkMode ? '0 1px 2px rgba(0,0,0,0.45)' : '0 1px 2px rgba(255,255,255,0.35)'
+    // 颜色全部走 CSS 变量，不再由 JS 的 isDarkMode 决定 ——
+    // 之前底栏自己判断明暗，和 <html>.dark 不同步时会出现"暗色页面里一条亮底栏"。
+    const accent = 'rgb(var(--glass-accent-rgb))'
+    // 未选中项降到次级墨色：图标是实心字形，纯黑在玻璃上像 8 个印章。
+    // 选中项仍由 accent 层裁切给出 —— 一屏只亮一个。
+    const contentColor = 'var(--ink-2)'
+    const dimColor = 'var(--ink-1)'
+    const textHalo = 'none'
     // 标签字形（图标 + 文字）：颜色由 currentColor 决定，选中项传 accent
     const glyphContent = (tab) => (
       <>
@@ -984,7 +992,7 @@ const BottomTabs = (props) => {
           fill='currentColor'>
           <path d={tab.icon} />
         </svg>
-        <span style={{ fontSize: FONT_SIZE, fontWeight: 600, whiteSpace: 'nowrap' }}>{tab.label}</span>
+        <span style={{ fontSize: FONT_SIZE, fontWeight: 500, whiteSpace: 'nowrap' }}>{tab.label}</span>
       </>
     )
     const glyphBox = {
@@ -1137,10 +1145,13 @@ const BottomTabs = (props) => {
                 inset: 0,
                 borderRadius: `${CONTAINER_H / 2}px`,
                 backdropFilter: `url(#${lensFilterId})`,
-                background: isDarkMode ? 'rgba(18,18,18,0.32)' : 'rgba(250,250,250,0.28)',
-                boxShadow: isDarkMode
-                  ? 'inset 0 1px 0 rgba(255,255,255,0.12), inset 0 -1px 0 rgba(0,0,0,0.25), 0 8px 32px rgba(0,0,0,0.4)'
-                  : 'inset 0 1px 0 rgba(255,255,255,0.6), inset 0 -1px 0 rgba(255,255,255,0.2), 0 8px 32px rgba(0,0,0,0.18)',
+                // 底栏是 chrome，玻璃可以更薄：0.55 的透光 + 透镜折射。
+                // 因为下面压的是文章卡（也是玻璃），必须留一条亮边把两层分开，
+                // 否则两块玻璃会糊成一片。
+                // 底栏玻璃比内容面稍厚一点（0.68），否则压在文章卡上会糊成一片。
+                background: 'var(--dock-bg)',
+                border: '1px solid var(--glass-border)',
+                boxShadow: 'var(--glass-shadow)'
               }}
             />
             {/* 固定文字层（原版 Layer 2 tab content，z=1）：所有 tab 的 icon+label

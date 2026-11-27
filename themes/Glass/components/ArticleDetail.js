@@ -31,22 +31,14 @@ const ArticleDetail = (props) => {
           {post?.title}
         </h1>
 
-        {post?.pageIcon && (
-          <div className='mt-2 text-4xl'>{post.pageIcon}</div>
-        )}
-
         <div className='flex flex-wrap items-center gap-2 sm:gap-3 mt-3 sm:mt-4 text-xs sm:text-sm text-gray-500 dark:text-gray-400'>
           {post?.date?.start_date && (
-            <span>
-              <i className='far fa-calendar mr-1' />
-              {post.date.start_date}
-            </span>
+            <span>{post.date.start_date}</span>
           )}
           {post?.category && (
             <SmartLink
               href={`/category/${post.category}`}
               className='glass-link'>
-              <i className='fas fa-folder mr-1' />
               {post.category}
             </SmartLink>
           )}

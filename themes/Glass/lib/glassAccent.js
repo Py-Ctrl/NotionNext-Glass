@@ -68,19 +68,23 @@ export function deriveAccentVars (hex) {
   const parsed = hexToHsl(hex)
   if (!parsed) return null
   const { h } = parsed
-  const hAlt = (h + HUE_SHIFT) % 360
+  // 石墨（低饱和）走中性分支：不再提饱和、不再偏色。
+  // 之前不分青红皂白把饱和度夹到 0.34、色相 +14，深墨 #241d17 会被推成暗红 ——
+  // 这就是"明明是石墨，页面上还是有一片红"的根源。
+  const neutral = parsed.s < 0.2
+  const hAlt = neutral ? h : (h + HUE_SHIFT) % 360
   // 浅色系：压在浅底上，饱和度和明度都要能撑住 4.5:1
-  const sl = clamp(parsed.s, 0.34, 0.72)
-  const ll = clamp(parsed.l, 0.26, 0.56)
+  const sl = neutral ? 0.06 : clamp(parsed.s, 0.34, 0.72)
+  const ll = neutral ? clamp(parsed.l, 0.1, 0.3) : clamp(parsed.l, 0.26, 0.56)
   // 暗色系：提亮，深底上才有存在感
-  const sd = clamp(parsed.s - 0.08, 0.3, 0.7)
-  const ld = clamp(parsed.l + 0.32, 0.5, 0.72)
+  const sd = neutral ? 0.05 : clamp(parsed.s - 0.08, 0.3, 0.7)
+  const ld = neutral ? 0.9 : clamp(parsed.l + 0.32, 0.5, 0.72)
   return {
     light: {
       '--glass-accent-light-rgb': hslToRgbStr(h, sl, ll),
       '--glass-accent-strong-light-rgb': hslToRgbStr(h, clamp(sl + 0.04, 0.34, 0.8), ll - 0.1),
       '--glass-accent-alt-light-rgb': hslToRgbStr(hAlt, sl, ll - 0.03),
-      '--glass-accent-deep-light-rgb': hslToRgbStr(h, sl * 0.95, ll - 0.2)
+      '--glass-accent-deep-light-rgb': hslToRgbStr(h, sl * 0.95, Math.max(0.05, ll - 0.2))
     },
     dark: {
       '--glass-accent-dark-rgb': hslToRgbStr(h, sd, ld),
@@ -192,11 +196,11 @@ export function applyGlassAccent (rootEl, vars) {
 export async function resolveGlassAccent ({ accent, auto, fallback, wallpaperUrl }) {
   const fixed = String(accent || '').trim()
   if (fixed) return fixed
-  if (!auto || !wallpaperUrl) return String(fallback || '#b45309')
+  if (!auto || !wallpaperUrl) return String(fallback || '#241d17')
   const key = wallpaperUrl
   if (cache.has(key)) return cache.get(key)
   const hex = await extractAccentFromWallpaper(key)
-  const resolved = hex || String(fallback || '#b45309')
+  const resolved = hex || String(fallback || '#241d17')
   cache.set(key, resolved)
   return resolved
 }

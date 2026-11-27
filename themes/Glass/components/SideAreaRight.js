@@ -10,85 +10,84 @@ import Announcement from './Announcement'
 import GlassScrollContainer from './GlassScrollContainer'
 import { useLensBackdrop } from './useLensBackdrop'
 
+const Section = ({ title, href, children }) => (
+  <section className='mt-5 border-t border-[color:var(--glass-border)] pt-4'>
+    <div className='mb-3 flex items-baseline justify-between'>
+      <h3 className='glass-spine text-[12px] font-medium text-[color:var(--ink-2)]'>{title}</h3>
+      {href && (
+        <SmartLink
+          href={href}
+          className='text-[11px] text-[color:var(--ink-3)] transition-colors hover:text-[color:var(--ink-1)]'>
+          全部
+        </SmartLink>
+      )}
+    </div>
+    {children}
+  </section>
+)
+
 const SideAreaRight = (props) => {
-  const { tags, currentTag, categories, currentCategory, slot, notice, latestPosts, allPosts, postCount, categoryOptions, posts } = props
+  const {
+    tags,
+    currentTag,
+    categories,
+    currentCategory,
+    slot,
+    notice,
+    latestPosts
+  } = props
   const { locale } = useGlobal()
   const router = useRouter()
-  // 右侧栏卡片：SVG 透镜折射（refractionHeight 16 / mag 32 / 无模糊 / saturate 1.5）
-  const lens = useLensBackdrop({ refractionHeight: 16, maxMag: 32, blur: 0, saturate: 1.5 })
+  // 右侧栏玻璃：同一套透镜参数，保证左右两侧折射一致
+  const lens = useLensBackdrop({ refractionHeight: 16, maxMag: 32, blur: 6, saturate: 1.4 })
 
   return (
-    <aside className='hidden xl:block w-72 shrink-0 ml-4 xl:ml-8'>
-      <div ref={lens.elRef} className='glass-sidebar p-5 sticky top-6' style={lens.style || undefined}>
+    <aside className='ml-4 hidden w-72 shrink-0 xl:block xl:ml-8'>
+      <div
+        ref={lens.elRef}
+        className='glass-sidebar sticky top-6 px-5 py-5'
+        style={lens.style || undefined}>
         {lens.filterNode}
-        {/* 搜索框 */}
         {siteConfig('LIQUID_MENU_SEARCH', null, CONFIG) && (
-          <div className='mb-5'>
-            <SearchInput {...props} compact onSearch={(key) => {
+          <SearchInput
+            {...props}
+            compact
+            onSearch={(key) => {
               if (key) {
                 router.push({ pathname: '/search/' + key })
               }
-            }} />
-          </div>
+            }}
+          />
         )}
 
-        {/* 公告 */}
-        {notice && (
-          <div className='mb-5'>
-            <Announcement post={notice} />
-          </div>
-        )}
+        {notice && <Announcement post={notice} />}
 
-        {/* 最新发布（从文章上方挪过来的横向滚动容器；站点统计在顶部悬浮栏） */}
         {siteConfig('LIQUID_SCROLL_CONTAINER', true, CONFIG) && (
-          <div className='mb-5'>
+          <Section title={locale.COMMON?.LATEST_POSTS || '最新发布'}>
             <GlassScrollContainer
-              title={locale.COMMON?.LATEST_POSTS || '最新发布'}
-              height={240}
+              height={232}
               items={(latestPosts || []).slice(0, 12).map(p => ({
                 key: p.id,
                 title: p.title,
                 subtitle: p.date?.start_date,
-                linkText: locale.COMMON?.ARTICLE_DETAIL || '阅读',
-                href: p.href
+                linkText: '阅读',                href: p.href
               }))}
             />
-          </div>
+          </Section>
         )}
 
-        {/* 自定义 slot */}
         {slot}
 
-        {/* 分类 */}
         {siteConfig('LIQUID_MENU_CATEGORY', null, CONFIG) && categories && (
-          <section className='mb-5'>
-            <div className='flex items-center justify-between mb-2'>
-              <h3 className='text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wider'>
-                <i className='mr-1.5 fas fa-th-list' />
-                {locale.COMMON.CATEGORY}
-              </h3>
-              <SmartLink href='/category' className='glass-link text-xs'>
-                {locale.COMMON.MORE}
-              </SmartLink>
-            </div>
+          <Section title={locale.COMMON.CATEGORY} href='/category'>
             <CategoryGroup currentCategory={currentCategory} categories={categories} />
-          </section>
+          </Section>
         )}
 
-        {/* 标签 */}
         {siteConfig('LIQUID_MENU_TAG', null, CONFIG) && tags && (
-          <section>
-            <div className='flex items-center justify-between mb-2'>
-              <h3 className='text-xs font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wider'>
-                <i className='mr-1.5 fas fa-tag' />
-                {locale.COMMON.TAGS}
-              </h3>
-              <SmartLink href='/tag' className='glass-link text-xs'>
-                {locale.COMMON.MORE}
-              </SmartLink>
-            </div>
+          <Section title={locale.COMMON.TAGS} href='/tag'>
             <TagGroups tags={tags} currentTag={currentTag} />
-          </section>
+          </Section>
         )}
       </div>
     </aside>

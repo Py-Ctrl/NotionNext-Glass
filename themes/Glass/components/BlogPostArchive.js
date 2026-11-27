@@ -8,8 +8,7 @@ const BlogPostArchive = ({ posts = [], archiveTitle }) => {
 
   return (
     <div className='mb-8'>
-      <h2 className='text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4'>
-        <i className='fas fa-calendar mr-2 text-liquid-600' />
+      <h2 className='text-lg font-medium text-gray-900 dark:text-gray-100 mb-4'>
         {archiveTitle}
       </h2>
       <div className='space-y-2'>

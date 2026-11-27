@@ -59,29 +59,36 @@ export function SiteStatsText ({ postCount, allPosts, categoryOptions, posts, co
   }
   count = count || 0
 
+  // 统计是数字，不是图标陈列：去掉每项的 fa 图标，标签用 muted、数值用 primary，
+  // 靠颜色分层而不是靠图标撑信息。compact 下字号给到 12px，不再用 11px 硬挤。
   const items = [
-    { icon: 'fa-file-alt', label: '文章数', value: count },
-    { icon: 'fa-calendar-day', label: '建站天数', value: siteDays },
-    busuanziEnabled && { icon: 'fa-eye', label: '访问量', value: busuanziData?.site_pv ?? '--' },
-    busuanziEnabled && { icon: 'fa-users', label: '访客数', value: busuanziData?.site_uv ?? '--' }
+    { label: '文章', value: count },
+    { label: '建站天数', value: siteDays },
+    busuanziEnabled && { label: '浏览', value: busuanziData?.site_pv ?? '--' },
+    busuanziEnabled && { label: '访客', value: busuanziData?.site_uv ?? '--' }
   ].filter(Boolean)
+
+  // 八位数挤在一条 48px 高的条里，和「文章 12」一样重 —— 这里把万以上折成「7,096.0 万」，
+  // 同一行的数字宽度就回到可比较的量级，也顺带让整条静下来。
+  const format = v => {
+    if (typeof v !== 'number') return v
+    if (v < 10000) return String(v)
+    return `${(v / 10000).toFixed(1).replace('.0', '')} 万`
+  }
 
   return (
     <div
-      className={`flex flex-wrap items-center justify-center ${compact ? 'gap-x-4 gap-y-1 text-[0.6875rem]' : 'gap-x-5 gap-y-1.5 text-xs'}`}>
-      {/* 玻璃面铺在壁纸上，底色不可控 —— 文字必须给足对比度，
-          之前用 text-gray-500 + opacity-70 直接糊进背景里了 */}
+      className={`flex flex-wrap items-center justify-center ${compact ? 'gap-x-5 gap-y-1 text-[12px]' : 'gap-x-6 gap-y-2 text-sm'}`}>
+      {/* 玻璃面铺在壁纸上，底色不可控 —— 文字必须给足对比度 */}
       {!compact && (
-        <span className='inline-flex items-center gap-1.5 font-semibold text-gray-900 dark:text-white'>
-          <i className='fas fa-chart-bar text-[0.625rem]' />
-          站点统计
-        </span>
+        <span className='font-medium text-[color:var(--ink-1)]'>站点统计</span>
       )}
       {items.map(it => (
-        <span key={it.label} className='inline-flex items-center gap-1.5 whitespace-nowrap'>
-          <i className={`fas ${it.icon} text-[0.625rem]`} />
-          <span className='font-medium text-gray-700 dark:text-gray-200'>{it.label}</span>
-          <span className='font-semibold tabular-nums text-gray-900 dark:text-white'>{it.value}</span>
+        <span key={it.label} className='inline-flex items-baseline gap-1.5 whitespace-nowrap'>
+          <span className='text-[color:var(--ink-2)]'>{it.label}</span>
+          <span className='font-mono tabular-nums text-[color:var(--ink-1)]'>
+            {format(it.value)}
+          </span>
         </span>
       ))}
     </div>

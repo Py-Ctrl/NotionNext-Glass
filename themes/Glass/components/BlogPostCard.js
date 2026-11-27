@@ -1,137 +1,166 @@
-import NotionIcon from '@/components/NotionIcon'
-import NotionPage from '@/components/NotionPage'
 import TwikooCommentCount from '@/components/TwikooCommentCount'
-import { siteConfig } from '@/lib/config'
-import { useGlobal } from '@/lib/global'
-import { formatDateFmt } from '@/lib/utils/formatDate'
 import LazyImage from '@/components/LazyImage'
 import SmartLink from '@/components/SmartLink'
-import { useRouter } from 'next/router'
+import { formatDateFmt } from '@/lib/utils/formatDate'
 import CONFIG from '../config'
-import TagItemMini from './TagItemMini'
-import GlassButton from './GlassButton'
+import { siteConfig } from '@/lib/config'
 import { useLensBackdrop } from './useLensBackdrop'
 
-const BlogPostCard = ({ post, index, showSummary, disableAos }) => {
-  const { locale } = useGlobal()
-  const router = useRouter()
-  // 原版 Scroll Container 卡片参数（build-scroll-container.ts）：
-  // refractionHeight 16 / refractionAmount -32 / 无模糊 / 饱和 1.5 —— 静止即满强度边缘折射
-  const lens = useLensBackdrop({ refractionHeight: 16, maxMag: 32, blur: 0, saturate: 1.5 })
-  const showPreview =
-    siteConfig('LIQUID_POST_LIST_PREVIEW', null, CONFIG) && post.blockMap
+/**
+ * 文章卡，三档形态：
+ *   hero —— 首页第一篇。封面满血在上，标题用衬线大字，是整页唯一的"作品"位。
+ *   row  —— 后续文章。一行一条，缩略图靠右，用发丝线分隔，堆在一张纸里（由列表组件提供）。
+ *   grid —— 用户切到"网格"排列时的紧凑卡。
+ *
+ * 之前的实现把 Notion blockMap 整篇渲染进列表卡里，等于每张卡再画一遍正文和封面，
+ * 于是出现重影、巨大空白和一条不落地的"文章详情"按钮。这里全部去掉：
+ * 列表只负责标题、元信息、摘要三件事。
+ */
+const Meta = ({ post, className = '' }) => (
+  <div
+    className={`flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[12px] leading-none ${className}`}>
+    {post.category && (
+      <SmartLink
+        href={`/category/${post.category}`}
+        className='text-[color:var(--glass-accent-rgb)] transition-colors hover:text-[color:var(--glass-accent-deep-rgb)]'>
+        {post.category}
+      </SmartLink>
+    )}
+    <SmartLink
+      href={`/archive#${formatDateFmt(post?.publishDate, 'yyyy-MM')}`}
+      className='text-[color:var(--ink-3)] transition-colors hover:text-[color:var(--ink-1)]'>
+      {post.date?.start_date}
+    </SmartLink>
+    {post.tagItems?.length > 0 && (
+      <span className='text-[color:var(--ink-3)]'>
+        {post.tagItems.slice(0, 2).map(t => t.name).join(' / ')}
+      </span>
+    )}
+    <TwikooCommentCount post={post} className='text-[color:var(--ink-3)]' />
+  </div>
+)
 
-  const aosProps =
-    index > 2 && !disableAos
-      ? {
-          'data-aos': 'fade-up',
-          'data-aos-duration': '400',
-          'data-aos-once': 'true',
-          'data-aos-anchor-placement': 'top-bottom'
-        }
-      : {}
-
+const Cover = ({ post, className = '', ratio = '' }) => {
+  if (!siteConfig('LIQUID_POST_LIST_COVER', null, CONFIG) || !post?.pageCoverThumbnail) {
+    return null
+  }
   return (
-    <div
-      ref={lens.elRef}
-      className='glass-post-item w-full'
-      style={lens.style || undefined}
-      {...aosProps}>
-      {lens.filterNode}
-      <div key={post.id} className='flex flex-col-reverse justify-between'>
-        <div className='p-4 sm:p-6 lg:p-8 flex flex-col w-full'>
-          {/* 标题 */}
-          <SmartLink
-            href={post?.href}
-            className={`cursor-pointer text-xl sm:text-2xl font-semibold ${showPreview ? 'text-center' : ''} text-gray-800 dark:text-gray-100 hover:text-liquid-700 dark:hover:text-liquid-400 transition-colors`}>
-            {siteConfig('POST_TITLE_ICON') && (
-              <NotionIcon icon={post.pageIcon} />
-            )}{' '}
-            {post.title}
+    <SmartLink href={post?.href} className={`block overflow-hidden ${className}`}>
+      <div className={`relative w-full overflow-hidden bg-[color:var(--paper-inset)] ${ratio}`}>
+        <LazyImage
+          className='h-full w-full object-cover'
+          src={post?.pageCoverThumbnail}
+          alt={post.title}
+          loading='lazy'
+        />
+      </div>
+    </SmartLink>
+  )
+}
+
+const Coverless = ({ post }) => (
+  <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[color:var(--glass-border)] font-mono text-[11px] text-[color:var(--ink-3)]'>
+    {post.title?.trim().slice(0, 1) || '·'}
+  </span>
+)
+
+const BlogPostCard = ({ post, variant = 'row' }) => {
+  // 两张卡各挂一套 SVG feDisplacementMap 透镜：静止即满强度边缘折射，
+  // 折射的是卡片背后的壁纸和相邻内容 —— 这是 Glass 主题的核心材质，
+  // 不能用 CSS blur 顶替（blur 只是 Safari 等的回退）。
+  const heroLens = useLensBackdrop({ refractionHeight: 16, maxMag: 32, blur: 6, saturate: 1.4 })
+  const gridLens = useLensBackdrop({ refractionHeight: 16, maxMag: 32, blur: 6, saturate: 1.4 })
+
+  if (!post) return null
+
+  if (variant === 'hero') {
+    return (
+      <article
+        ref={heroLens.elRef}
+        className='glass-post-item group'
+        style={heroLens.style || undefined}>
+        {heroLens.filterNode}
+        <Cover post={post} ratio='aspect-[16/9] sm:aspect-[2/1]' />
+        <div className='px-5 py-6 sm:px-8 sm:py-8'>
+          <SmartLink href={post?.href} className='block'>
+            <h2 className='glass-display text-[24px] leading-[1.35] transition-colors group-hover:text-[color:var(--glass-accent-rgb)] sm:text-[30px]'>
+              {post.title}
+            </h2>
           </SmartLink>
-
-          {/* 元信息 */}
-          <div
-            className={`flex mt-2 sm:mt-3 items-center ${showPreview ? 'justify-center' : 'justify-start'} flex-wrap text-gray-500 dark:text-gray-400 text-xs sm:text-sm gap-x-2 sm:gap-x-3 gap-y-1`}>
-            {post.category && (
-              <>
-                <SmartLink
-                  href={`/category/${post.category}`}
-                  className='glass-link'>
-                  <i className='mr-1 fas fa-folder' />
-                  {post.category}
-                </SmartLink>
-                <span className='text-gray-300 dark:text-gray-600'>|</span>
-              </>
-            )}
-            <SmartLink
-              href={`/archive#${formatDateFmt(post?.publishDate, 'yyyy-MM')}`}
-              className='glass-link'>
-              {post.date?.start_date}
-            </SmartLink>
-
-            <TwikooCommentCount post={post} className='glass-link' />
-
-            <div className='flex flex-wrap gap-1'>
-              {post.tagItems?.map(tag => (
-                <TagItemMini key={tag.name} tag={tag} />
-              ))}
-            </div>
-          </div>
-
-          {/* 摘要 */}
-          {(!showPreview || showSummary) && !post.results && (
-            <p className='mt-3 sm:mt-4 mb-8 sm:mb-10 text-gray-600 dark:text-gray-400 text-sm leading-7'>
+          <Meta post={post} className='mt-3' />
+          {post.summary && (
+            <p className='mt-4 line-clamp-3 text-[15px] leading-[1.9] text-[color:var(--ink-2)]'>
               {post.summary}
             </p>
           )}
-
-          {/* 搜索结果 */}
-          {post.results && (
-            <p className='line-clamp-4 mt-3 sm:mt-4 text-gray-600 dark:text-gray-400 text-sm leading-7'>
-              {post.results.map((r, idx) => (
-                <span key={idx}>{r}</span>
-              ))}
-            </p>
-          )}
-
-          {/* 预览 */}
-          {showPreview && post?.blockMap && (
-            <div className='overflow-ellipsis truncate'>
-              <NotionPage post={post} />
-            </div>
-          )}
-
-          {/* 阅读更多 */}
-          <div className='flex justify-end border-t pt-4 sm:pt-6 border-gray-200/50 dark:border-gray-700/50'>
-            <GlassButton
-              label={locale.COMMON.ARTICLE_DETAIL || '阅读更多'}
-              btnStyle='surface'
-              onTap={() => router.push(post?.href)}
-              width='140px'
-              height='48px'
-              className='rounded-2xl'
-              fallbackClassName='text-sm'
-            />
+          <div className='mt-7 flex items-center justify-between border-t border-[color:var(--glass-border)] pt-4'>
+            <SmartLink
+              href={post?.href}
+              className='inline-flex items-center gap-1.5 text-[13px] text-[color:var(--glass-accent-deep-rgb)] transition-colors hover:text-[color:var(--glass-accent-rgb)]'>
+              阅读
+              <svg viewBox='0 0 16 16' className='h-3 w-3' fill='none' stroke='currentColor' strokeWidth='1.5'>
+                <path d='M3 8h9M8.5 4.5 12 8l-3.5 3.5' />
+              </svg>
+            </SmartLink>
+            <span className='font-mono text-[11px] text-[color:var(--ink-3)]'>
+              {formatDateFmt(post?.publishDate, 'yyyy')}
+            </span>
           </div>
         </div>
+      </article>
+    )
+  }
 
-        {/* 封面图 */}
-        {siteConfig('LIQUID_POST_LIST_COVER', null, CONFIG) &&
-          post?.pageCoverThumbnail && (
-            <SmartLink href={post?.href}>
-              <div className='h-44 sm:h-56 w-full relative overflow-hidden rounded-t-2xl'>
-                <LazyImage
-                  className='w-full h-full object-cover hover:scale-105 transition-transform duration-500'
-                  src={post?.pageCoverThumbnail}
-                  alt={post.title}
-                  loading='lazy'
-                />
-                <div className='absolute inset-0 bg-gradient-to-t from-white/20 to-transparent dark:from-black/20' />
-              </div>
-            </SmartLink>
-          )}
+  if (variant === 'grid') {
+    return (
+      <article
+        ref={gridLens.elRef}
+        className='glass-post-item group flex flex-col'
+        style={gridLens.style || undefined}>
+        {gridLens.filterNode}
+        <Cover post={post} ratio='aspect-[4/3]' />
+        <div className='flex flex-1 flex-col px-5 py-4'>
+          <Meta post={post} />
+          <SmartLink href={post?.href} className='mt-2 block'>
+            <h3 className='glass-display text-[17px] leading-[1.45] transition-colors group-hover:text-[color:var(--glass-accent-rgb)]'>
+              {post.title}
+            </h3>
+          </SmartLink>
+        </div>
+      </article>
+    )
+  }
+
+  // row：列表里的一行，不是一张卡
+  return (
+    <div className='group flex items-start gap-4 border-b border-[color:var(--glass-border)] px-5 py-4 transition-colors last:border-b-0 hover:bg-[color:var(--paper-inset)] sm:px-6 sm:py-5'>
+      <div className='min-w-0 flex-1'>
+        <SmartLink href={post?.href} className='block'>
+          <h3 className='glass-display text-[16px] leading-[1.5] transition-colors group-hover:text-[color:var(--glass-accent-rgb)] sm:text-[17px]'>
+            {post.title}
+          </h3>
+        </SmartLink>
+        {post.summary && (
+          <p className='mt-1.5 line-clamp-1 text-[13px] leading-[1.7] text-[color:var(--ink-2)]'>
+            {post.summary}
+          </p>
+        )}
+        <Meta post={post} className='mt-2.5' />
       </div>
+      {post?.pageCoverThumbnail ? (
+        <SmartLink
+          href={post?.href}
+          className='relative block h-[64px] w-[96px] shrink-0 overflow-hidden rounded-md bg-[color:var(--paper-inset)] sm:h-[72px] sm:w-[112px]'>
+          <LazyImage
+            className='h-full w-full object-cover'
+            src={post.pageCoverThumbnail}
+            alt={post.title}
+            loading='lazy'
+          />
+        </SmartLink>
+      ) : (
+        <Coverless post={post} />
+      )}
     </div>
   )
 }

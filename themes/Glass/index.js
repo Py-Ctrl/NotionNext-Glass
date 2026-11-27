@@ -106,48 +106,8 @@ const LayoutBase = props => {
     }
   }, [scrollListener])
 
-  // 卡片交互光晕：监听鼠标移动，动态设置 --glow-x/--glow-y（边框光晕）和 --mouse-x/--mouse-y（内部聚光）
-  // 触摸设备（移动端）不启用，避免触摸触发体验差且占用资源
-  useEffect(() => {
-    if (!isBrowser) return
-    // 检测触摸设备，移动端不启用鼠标聚光
-    const isTouch = window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window
-    if (isTouch) return
-
-    let rafId = null
-    let lastX = 0
-    let lastY = 0
-
-    const updateSpotlight = () => {
-      rafId = null
-      const el = document.elementFromPoint(lastX, lastY)
-      if (!el) return
-      const card = el.closest('.glass-card, .glass-post-item, .glass-sidebar, .algolia-glass-card')
-      if (!card) return
-      const rect = card.getBoundingClientRect()
-      const glowX = lastX - rect.left
-      const glowY = lastY - rect.top
-      const mouseX = (glowX / rect.width) * 100
-      const mouseY = (glowY / rect.height) * 100
-      card.style.setProperty('--glow-x', `${glowX}px`)
-      card.style.setProperty('--glow-y', `${glowY}px`)
-      card.style.setProperty('--mouse-x', `${mouseX}%`)
-      card.style.setProperty('--mouse-y', `${mouseY}%`)
-    }
-
-    const handleMouseMove = (e) => {
-      lastX = e.clientX
-      lastY = e.clientY
-      if (rafId) return
-      rafId = requestAnimationFrame(updateSpotlight)
-    }
-
-    document.addEventListener('mousemove', handleMouseMove, { passive: true })
-    return () => {
-      document.removeEventListener('mousemove', handleMouseMove)
-      if (rafId) cancelAnimationFrame(rafId)
-    }
-  }, [])
+  // 鼠标跟随光晕已移除：它让每块玻璃都在发光，等于没有焦点，
+  // 而且是全局 mousemove + rAF + elementFromPoint，滚动时也在跑。
 
   // UI 缩放系数：按视口宽度算一个连续因子（1 ~ 1.3）写进 --glass-u，
   // style.js 里的尺寸用 calc(基准px * var(--glass-u)) 引用。
@@ -253,9 +213,6 @@ const LayoutBase = props => {
         <GlassSearchModal cRef={searchModal} {...props} />
 
         <>{headerSlot}</>
-
-        {/* 顶部渐变装饰线 */}
-        <div className='h-0.5 w-full bg-gradient-to-r from-liquid-500 via-liquid-600 to-liquid-700 hidden lg:block' />
 
         {/* 主区 — 自适应三栏布局 */}
         <main
@@ -379,8 +336,7 @@ const LayoutSearch = props => {
     <>
       <StickyBar>
         <div className='p-3 sm:p-4 dark:text-gray-200 text-sm'>
-          <i className='mr-1 fas fa-search' /> {posts?.length}{' '}
-          {locale.COMMON.RESULT_OF_SEARCH}
+          {posts?.length} {locale.COMMON.RESULT_OF_SEARCH}
         </div>
       </StickyBar>
       <div className='md:mt-5'>
@@ -408,11 +364,7 @@ const Layout404 = props => {
   return (
     <div className='min-h-screen flex items-center justify-center px-4'>
       <div className='glass-card p-8 sm:p-12 text-center'>
-        <div className='text-5xl sm:text-6xl mb-4 opacity-20'>
-          <i className='fas fa-ghost' />
-        </div>
-        <h2 className='text-lg sm:text-xl font-semibold text-gray-800 dark:text-gray-200 mb-2'>
-          <i className='mr-2 fas fa-spinner animate-spin' />
+        <h2 className='text-2xl font-medium text-gray-900 dark:text-gray-100 mb-2'>
           404
         </h2>
         <p className='text-sm text-gray-500 dark:text-gray-400'>
@@ -472,9 +424,8 @@ const LayoutCategoryIndex = props => {
 
   return (
     <div className='glass-card p-4 sm:p-8'>
-      <div className='dark:text-gray-200 mb-5 text-sm sm:text-base'>
-        <i className='mr-4 fas fa-th-list' />
-        {locale.COMMON.CATEGORY}:
+      <div className='dark:text-gray-200 mb-5 text-base font-medium'>
+        {locale.COMMON.CATEGORY}
       </div>
       <div id='category-list' className='flex flex-wrap gap-2'>
         {categoryOptions?.map(category => (
@@ -482,7 +433,6 @@ const LayoutCategoryIndex = props => {
             key={category.name}
             href={`/category/${category.name}`}
             className='glass-tag inline-block'>
-            <i className='mr-2 fas fa-folder' />
             {category.name} ({category.count})
           </SmartLink>
         ))}
@@ -497,9 +447,8 @@ const LayoutTagIndex = props => {
 
   return (
     <div className='glass-card p-4 sm:p-8'>
-      <div className='dark:text-gray-200 mb-5 text-sm sm:text-base'>
-        <i className='fas fa-tags mr-4' />
-        {locale.COMMON.TAGS}:
+      <div className='dark:text-gray-200 mb-5 text-base font-medium'>
+        {locale.COMMON.TAGS}
       </div>
       <div id='tags-list' className='flex flex-wrap gap-2'>
         {tagOptions.map(tag => (

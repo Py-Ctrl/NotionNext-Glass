@@ -70,7 +70,6 @@ const GlassScrollContainer = ({
       style={{ height: typeof height === 'number' ? `${height}px` : height }}>
       {title && (
         <div className='glass-scroll-head'>
-          <i className='fas fa-bolt' />
           {title}
         </div>
       )}
