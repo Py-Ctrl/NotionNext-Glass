@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import BlogPostCard from './BlogPostCard'
 import BlogPostListEmpty from './BlogPostListEmpty'
 import { usePostListLayout } from './usePostListLayout'
-import { useLensBackdrop } from './useLensBackdrop'
+import GlassButton from './GlassButton'
+import GlassCard from './GlassCard'
 import { siteConfig } from '@/lib/config'
 import CONFIG from '../config'
 
@@ -12,7 +13,6 @@ const BlogPostListScroll = ({ posts = [] }) => {
   const { locale } = useGlobal()
   const router = useRouter()
   const { layout } = usePostListLayout()
-  const listLens = useLensBackdrop({ refractionHeight: 16, maxMag: 32, blur: 6, saturate: 1.4 })
   const [currentPage, setCurrentPage] = useState(1)
   const [showLoadMore, setShowLoadMore] = useState(true)
   const pageSize = siteConfig('POSTS_PER_PAGE', 6, CONFIG)
@@ -51,27 +51,20 @@ const BlogPostListScroll = ({ posts = [] }) => {
         <div className='space-y-4'>
           <BlogPostCard post={lead} variant='hero' />
           {rest.length > 0 && (
-            <div
-              ref={listLens.elRef}
-              className='glass-paper overflow-hidden'
-              style={listLens.style || undefined}>
-              {listLens.filterNode}
+            <GlassCard className='overflow-hidden'>
               {rest.map(post => (
                 <BlogPostCard key={post.id} post={post} variant='row' />
               ))}
-            </div>
+            </GlassCard>
           )}
         </div>
       )}
 
       {showLoadMore && postsToShow.length < posts.length && (
         <div className='flex justify-center pt-8'>
-          <button
-            type='button'
-            onClick={loadMore}
-            className='rounded-lg border border-[color:var(--glass-border)] px-5 py-2 text-[13px] text-[color:var(--ink-2)] transition-colors hover:border-[color:var(--glass-border-strong)] hover:text-[color:var(--ink-1)]'>
+          <GlassButton onClick={loadMore} size='md' iconEnd={<span aria-hidden='true'>↓</span>}>
             {locale.COMMON.MORE || '加载更多'}
-          </button>
+          </GlassButton>
         </div>
       )}
     </div>

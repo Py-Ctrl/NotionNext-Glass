@@ -4,7 +4,10 @@ import SmartLink from '@/components/SmartLink'
 import { formatDateFmt } from '@/lib/utils/formatDate'
 import CONFIG from '../config'
 import { siteConfig } from '@/lib/config'
+import { useRouter } from 'next/router'
 import { useLensBackdrop } from './useLensBackdrop'
+import GlassCard from './GlassCard'
+import GlassButton from './GlassButton'
 
 /**
  * 文章卡，三档形态：
@@ -65,21 +68,17 @@ const Coverless = ({ post }) => (
 )
 
 const BlogPostCard = ({ post, variant = 'row' }) => {
+  const router = useRouter()
   // 两张卡各挂一套 SVG feDisplacementMap 透镜：静止即满强度边缘折射，
   // 折射的是卡片背后的壁纸和相邻内容 —— 这是 Glass 主题的核心材质，
   // 不能用 CSS blur 顶替（blur 只是 Safari 等的回退）。
-  const heroLens = useLensBackdrop({ refractionHeight: 16, maxMag: 32, blur: 6, saturate: 1.4 })
   const gridLens = useLensBackdrop({ refractionHeight: 16, maxMag: 32, blur: 6, saturate: 1.4 })
 
   if (!post) return null
 
   if (variant === 'hero') {
     return (
-      <article
-        ref={heroLens.elRef}
-        className='glass-post-item group'
-        style={heroLens.style || undefined}>
-        {heroLens.filterNode}
+      <GlassCard as='article' className='group'>
         <Cover post={post} ratio='aspect-[16/9] sm:aspect-[2/1]' />
         <div className='px-5 py-6 sm:px-8 sm:py-8'>
           <SmartLink href={post?.href} className='block'>
@@ -94,20 +93,22 @@ const BlogPostCard = ({ post, variant = 'row' }) => {
             </p>
           )}
           <div className='mt-7 flex items-center justify-between border-t border-[color:var(--glass-border)] pt-4'>
-            <SmartLink
-              href={post?.href}
-              className='inline-flex items-center gap-1.5 text-[13px] text-[color:var(--glass-accent-deep-rgb)] transition-colors hover:text-[color:var(--glass-accent-rgb)]'>
+            <GlassButton
+              size='sm'
+              onClick={() => router.push(post?.href)}
+              iconEnd={
+                <svg viewBox='0 0 16 16' className='h-3 w-3' fill='none' stroke='currentColor' strokeWidth='1.5'>
+                  <path d='M3 8h9M8.5 4.5 12 8l-3.5 3.5' />
+                </svg>
+              }>
               阅读
-              <svg viewBox='0 0 16 16' className='h-3 w-3' fill='none' stroke='currentColor' strokeWidth='1.5'>
-                <path d='M3 8h9M8.5 4.5 12 8l-3.5 3.5' />
-              </svg>
-            </SmartLink>
+            </GlassButton>
             <span className='font-mono text-[11px] text-[color:var(--ink-3)]'>
               {formatDateFmt(post?.publishDate, 'yyyy')}
             </span>
           </div>
         </div>
-      </article>
+      </GlassCard>
     )
   }
 

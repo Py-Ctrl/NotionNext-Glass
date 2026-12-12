@@ -155,7 +155,7 @@ const Style = () => {
         inset 0 -1px 0 rgba(255, 255, 255, 0.2), 0 10px 30px -18px rgba(46, 36, 26, 0.55);
       --glass-shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.7),
         inset 0 -1px 0 rgba(255, 255, 255, 0.24), 0 16px 40px -20px rgba(46, 36, 26, 0.6);
-      --dock-bg: rgba(248, 242, 232, 0.62);
+      --dock-bg: rgba(250, 245, 237, 0.74);
       --glass-blur: 20px;
       --glass-radius: 18px;
       /* 三个文本角色，全部从暖墨里来，不用纯黑也不用纯灰 */
@@ -194,9 +194,6 @@ const Style = () => {
        所以蒙版只能压到 0.16，不能把照片洗平（洗平了玻璃就只剩一块白板）。
        --glass-bg-image / --glass-veil* 由 themes/Glass/index.js 内联注入。 */
     #theme-glass.glass-bg-image {
-      /* 底色 + 照片用 screen 混合：暗部被提到暖米色，亮部保留（高调照片的常规处理）。
-         最后压一层同色系的柔光渐变，让页面有一点光从上方来的体积感 ——
-         单一暖色内部的明度变化，不是彩色 wash。 */
       /* 背景采样是折射的原料，所以壁纸必须保留真实的明暗结构 —— 不能洗成白墙。
          color 混合把照片染成暖沙单色，0.26 的暖蒙版只压高光；
          外圈一层同色系的柔光做体积感，不是彩色 wash。 */
@@ -246,6 +243,492 @@ const Style = () => {
         var(--glass-bg-image) center 68% / cover no-repeat;
       background-blend-mode: normal;
       background-attachment: fixed;
+    }
+
+    /* ========== GlassCard（移植自 LiquidGlass-Vue / GlassCard.vue） ==========
+       上游靠 WebGL2 做折射，我们仍然用 SVG 透镜折射真实页面；
+       这里补的是它"看起来厚"的那几层：bezel 边缘、镜面高光（rimShine）、
+       内侧暗边（inner）、上沿反射（mirror）、极轻的色散边。
+       全部是 CSS 层叠，不采样、不跑滤镜，成本接近 0。 */
+    #theme-glass .gc-card {
+      position: relative;
+      isolation: isolate;
+      border-radius: var(--glass-radius);
+      background: var(--paper-bg);
+      backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
+      border: var(--gc-border-w, 1px) solid rgba(255, 255, 255, var(--gc-border-a, 0.32));
+      box-shadow:
+        0 1px 1px rgba(46, 36, 26, 0.05),
+        0 18px 40px -26px rgba(46, 36, 26, 0.42);
+      overflow: hidden;
+      transition: border-color 0.18s var(--ease-soft), box-shadow 0.18s var(--ease-soft);
+    }
+
+    #theme-glass .gc-card:hover {
+      border-color: rgba(255, 255, 255, calc(var(--gc-border-a, 0.32) + 0.2));
+      box-shadow:
+        0 1px 1px rgba(46, 36, 26, 0.06),
+        0 22px 48px -26px rgba(46, 36, 26, 0.5);
+    }
+
+    /* rim：上沿约 3px 的镜面光 + 下沿反射光，模拟玻璃切边的厚度 */
+    #theme-glass .gc-rim {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      border-radius: inherit;
+      pointer-events: none;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, calc(var(--gc-rim-shine, 0.74) * 0.9)) 0, rgba(255, 255, 255, 0) 3px),
+        linear-gradient(0deg, rgba(255, 255, 255, calc(var(--gc-rim, 0.85) * 0.42)) 0, rgba(255, 255, 255, 0) 2px),
+        linear-gradient(90deg, rgba(255, 255, 255, calc(var(--gc-rim, 0.85) * 0.35)) 0, rgba(255, 255, 255, 0) 1.5px),
+        linear-gradient(270deg, rgba(255, 255, 255, calc(var(--gc-rim, 0.85) * 0.35)) 0, rgba(255, 255, 255, 0) 1.5px);
+    }
+
+    /* inner：内侧暗边 + 顶部落光，玻璃才有"厚度"而不是一张贴纸 */
+    #theme-glass .gc-inner {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      border-radius: inherit;
+      pointer-events: none;
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.26),
+        inset 0 2px 5px -3px rgba(255, 255, 255, calc(var(--gc-inner, 0.55) + 0.3)),
+        inset 0 -14px 28px -22px rgba(46, 36, 26, 0.55),
+        /* 色散边：左右各一条极淡的冷暖错位，对应上游 dispersion 0.32 */
+        1px 0 0 rgba(255, 138, 96, 0.05),
+        -1px 0 0 rgba(96, 148, 255, 0.05);
+    }
+
+    /* mirror：上沿映到周围画面的一层，极淡 */
+    #theme-glass .gc-mirror {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border-radius: inherit;
+      pointer-events: none;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, calc(var(--gc-mirror, 1.15) * 0.07)),
+        rgba(255, 255, 255, 0) 26%
+      );
+    }
+
+    /* 卡片自身内容压在光学层之上 */
+    #theme-glass .gc-card > *:not(.gc-rim):not(.gc-inner):not(.gc-mirror) {
+      position: relative;
+      z-index: 4;
+    }
+
+    .dark #theme-glass .gc-card {
+      background: var(--paper-bg);
+      border-color: rgba(255, 255, 255, 0.45);
+      box-shadow:
+        0 1px 1px rgba(0, 0, 0, 0.4),
+        0 18px 40px -26px rgba(0, 0, 0, 0.9);
+    }
+
+    .dark #theme-glass .gc-rim {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.5) 0, rgba(255, 255, 255, 0) 3px),
+        linear-gradient(0deg, rgba(255, 255, 255, 0.14) 0, rgba(255, 255, 255, 0) 2px);
+    }
+
+    .dark #theme-glass .gc-inner {
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+        inset 0 2px 5px -3px rgba(255, 255, 255, 0.26),
+        inset 0 -14px 28px -22px rgba(0, 0, 0, 0.8);
+    }
+
+    /* ========== 小控件玻璃：GlassButton / GlassSearch / GlassInput / GlassTabs =========
+       这四个是移植 LiquidGlass-Vue 的同名组件（MIT）：
+       外形、尺寸、交互状态照搬，玻璃本身改用本主题的 CSS 面 + 描边 + 内侧高光。
+       它们都很小，不挂 SVG 透镜 —— 每帧一次 backdrop 采样换不来可见收益，
+       而且嵌在已带 backdrop-filter 的卡片里时，祖先就是 backdrop root。 */
+    #theme-glass .g-btn,
+    #theme-glass .g-search,
+    #theme-glass .g-input,
+    #theme-glass .g-tabs {
+      background: var(--paper-bg);
+      backdrop-filter: blur(var(--glass-blur)) saturate(1.45);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.45);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.72),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.24),
+        0 10px 24px -18px rgba(46, 36, 26, 0.45);
+    }
+
+    .dark #theme-glass .g-btn,
+    .dark #theme-glass .g-search,
+    .dark #theme-glass .g-input,
+    .dark #theme-glass .g-tabs {
+      border-color: rgba(255, 255, 255, 0.14);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 10px 24px -18px rgba(0, 0, 0, 0.85);
+    }
+
+    /* ---- 按钮 ---- */
+    #theme-glass .g-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      font-weight: 500;
+      white-space: nowrap;
+      color: var(--ink-1);
+      cursor: pointer;
+      transition:
+        border-color 0.16s var(--ease-soft),
+        box-shadow 0.16s var(--ease-soft),
+        transform 0.16s var(--ease-soft);
+    }
+
+    #theme-glass .g-btn:hover {
+      border-color: rgba(255, 255, 255, 0.78);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.85),
+        0 12px 26px -16px rgba(46, 36, 26, 0.5);
+    }
+
+    #theme-glass .g-btn:active {
+      transform: translateY(0.5px) scale(0.985);
+      box-shadow: inset 0 2px 6px -3px rgba(46, 36, 26, 0.32);
+    }
+
+    #theme-glass .g-btn:focus-visible {
+      outline: 2px solid rgb(var(--glass-accent-rgb) / 0.45);
+      outline-offset: 2px;
+    }
+
+    #theme-glass .g-btn-icon {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    /* 实心（提交/主操作）：墨色块，反白文字 */
+    #theme-glass .g-btn-tinted {
+      background: rgb(var(--glass-accent-rgb));
+      /* 不能用 rgb(var(--paper-bg-solid))：那个 token 本身是 rgba(...)，
+         塞进 rgb() 是非法值，颜色会退回继承色 → 深底深字，整个按钮看不见字。 */
+      color: #faf6ee;
+      border-color: transparent;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        0 8px 20px -12px rgba(36, 29, 23, 0.6);
+    }
+
+    #theme-glass .g-btn-tinted:hover {
+      background: rgb(var(--glass-accent-strong-rgb));
+      border-color: transparent;
+    }
+
+    #theme-glass .g-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* ---- 搜索框 ---- */
+    #theme-glass .g-search {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      color: var(--ink-2);
+      transition: border-color 0.16s var(--ease-soft), box-shadow 0.16s var(--ease-soft);
+    }
+
+    #theme-glass .g-search.is-focused {
+      border-color: rgba(255, 255, 255, 0.85);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        0 0 0 2px rgb(var(--glass-accent-rgb) / 0.12),
+        0 10px 24px -18px rgba(46, 36, 26, 0.45);
+    }
+
+    #theme-glass .g-search-icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      color: var(--ink-3);
+    }
+
+    #theme-glass .g-search.is-focused .g-search-icon {
+      color: var(--ink-1);
+    }
+
+    #theme-glass .g-search-input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      background: transparent;
+      border: 0;
+      outline: none;
+      font-size: 13px;
+      color: var(--ink-1);
+    }
+
+    #theme-glass .g-search-input::placeholder,
+    #theme-glass .g-search-placeholder {
+      color: var(--ink-3);
+      font-size: 13px;
+    }
+
+    #theme-glass .g-search-placeholder {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #theme-glass .g-search-clear,
+    #theme-glass .g-input-clear {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink-3);
+      cursor: pointer;
+      transition: color 0.14s var(--ease-soft), background-color 0.14s var(--ease-soft);
+    }
+
+    #theme-glass .g-search-clear:hover,
+    #theme-glass .g-input-clear:hover {
+      color: var(--ink-1);
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    #theme-glass .g-search-clear svg,
+    #theme-glass .g-input-clear svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    #theme-glass .g-search-kbd {
+      flex-shrink: 0;
+      padding: 2px 5px;
+      border: 1px solid rgba(58, 45, 31, 0.14);
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      line-height: 1;
+      color: var(--ink-3);
+    }
+
+    /* ---- 输入框（含密码）---- */
+    #theme-glass .g-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+
+    #theme-glass .g-field-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-2);
+      transition: color 0.16s var(--ease-soft);
+    }
+
+    #theme-glass .g-field-label.is-focused {
+      color: var(--ink-1);
+    }
+
+    #theme-glass .g-input {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 48px;
+      padding: 0 16px;
+      border-radius: 999px;
+      transition: border-color 0.16s var(--ease-soft), box-shadow 0.16s var(--ease-soft);
+    }
+
+    #theme-glass .g-input.is-focused {
+      border-color: rgba(255, 255, 255, 0.88);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        0 0 0 2px rgb(var(--glass-accent-rgb) / 0.14),
+        0 10px 24px -18px rgba(46, 36, 26, 0.45);
+    }
+
+    #theme-glass .g-input.is-invalid {
+      border-color: rgba(179, 38, 30, 0.5);
+    }
+
+    #theme-glass .g-input-native {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      border: 0;
+      outline: none;
+      background: transparent;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: var(--ink-1);
+      caret-color: var(--ink-1);
+    }
+
+    #theme-glass .g-input-native::placeholder {
+      font-weight: 400;
+      letter-spacing: 0;
+      color: var(--ink-3);
+    }
+
+    #theme-glass .g-field-error {
+      font-size: 12px;
+      color: #b3261e;
+    }
+
+    /* ---- 分段控件 ---- */
+    #theme-glass .g-tabs {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 6px;
+      border-radius: 999px;
+    }
+
+    #theme-glass .g-tabs-indicator,
+    #theme-glass .g-dock-indicator {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      height: calc(100% - 12px);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.55);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 8px -6px rgba(46, 36, 26, 0.5);
+      transition: transform 0.32s var(--ease-apple);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .dark #theme-glass .g-tabs-indicator,
+    .dark #theme-glass .g-dock-indicator {
+      background: rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    /* ---- 底部导航（GlassDock）：比上游的 28~40px 控件放大一档 ---- */
+    #theme-glass .g-dock {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      height: 68px;
+      border-radius: 34px;
+      overflow: hidden;
+      /* 底栏玻璃：SVG 透镜负责折射（useLensBackdrop 会写 inline backdrop-filter），
+         这里只给底色和描边。fill 不能太透，否则下面的正文会从字缝里冒出来 */
+      background: var(--dock-bg);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.7),
+        0 14px 34px -18px rgba(46, 36, 26, 0.5);
+    }
+
+    .dark #theme-glass .g-dock {
+      border-color: rgba(255, 255, 255, 0.14);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 14px 34px -18px rgba(0, 0, 0, 0.9);
+    }
+
+    #theme-glass .g-dock-track {
+      position: relative;
+      display: flex;
+      align-items: stretch;
+      height: 100%;
+      padding: 6px;
+      border-radius: inherit;
+    }
+
+    #theme-glass .g-dock-indicator {
+      top: 6px;
+      left: 6px;
+      height: 56px;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        0 2px 6px -3px rgba(46, 36, 26, 0.45);
+    }
+
+    #theme-glass .g-dock-item {
+      position: relative;
+      z-index: 2;
+      flex: 1 1 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-width: 0;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink-2);
+      cursor: pointer;
+      transition: color 0.18s var(--ease-soft), transform 0.18s var(--ease-soft);
+    }
+
+    #theme-glass .g-dock-item:hover {
+      color: var(--ink-1);
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    #theme-glass .g-dock-item:active {
+      transform: scale(0.96);
+    }
+
+    #theme-glass .g-dock-item.is-active {
+      color: var(--ink-1);
+    }
+
+    #theme-glass .g-dock-icon svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+    }
+
+    #theme-glass .g-dock-label {
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .dark #theme-glass .g-dock-item.is-active {
+      color: var(--ink-1);
+    }
+
+    /* 手机上 9 个入口挤在 360px 里，标签会互相压住：小屏只留图标 */
+    @media (max-width: 640px) {
+      #theme-glass .g-dock-label {
+        display: none;
+      }
+
+      #theme-glass .g-dock-track {
+        height: 58px;
+      }
+
+      #theme-glass .g-dock-indicator {
+        height: 46px;
+      }
     }
 
     /* ========== 高光跟随：把已有光晕变量注册成可插值类型 ========== */
@@ -643,6 +1126,7 @@ const Style = () => {
       border-color: var(--glass-border);
       box-shadow: var(--glass-shadow);
     }
+
 
     /* hover 只做边框高光的一步变化，不做位移/缩放（位移会让整卡跳动） */
     #theme-glass .glass-post-item:hover {

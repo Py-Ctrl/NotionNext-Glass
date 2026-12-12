@@ -1,4 +1,5 @@
 import { useGlobal } from '@/lib/global'
+import GlassButton from './GlassButton'
 import { useRouter } from 'next/router'
 
 /**
@@ -44,17 +45,18 @@ const PaginationNumber = ({ page, totalPage }) => {
     </button>
   )
 
+  // 上一页/下一页用移植过来的 GlassButton（真玻璃面 + 按压反馈）
   const arrow = (p, label) => (
-    <button
+    <GlassButton
       key={`a-${p}`}
-      type='button'
+      size='sm'
+      className='!w-8 !px-0'
       onClick={() => goToPage(p)}
-      aria-label={label === '<' ? (locale.COMMON.PREV || '上一页') : (locale.COMMON.NEXT || '下一页')}
-      className='flex h-8 w-8 items-center justify-center rounded-md text-[color:var(--ink-3)] transition-colors hover:bg-[color:var(--paper-inset)] hover:text-[color:var(--ink-1)]'>
+      aria-label={label === '<' ? (locale.COMMON.PREV || '上一页') : (locale.COMMON.NEXT || '下一页')}>
       <svg viewBox='0 0 16 16' className='h-3.5 w-3.5' fill='none' stroke='currentColor' strokeWidth='1.5'>
         <path d={label === '<' ? 'M9.5 3.5 5 8l4.5 4.5' : 'M6.5 3.5 11 8l-4.5 4.5'} />
       </svg>
-    </button>
+    </GlassButton>
   )
 
   return (

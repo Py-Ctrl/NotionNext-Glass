@@ -8,7 +8,7 @@ import CategoryGroup from './CategoryGroup'
 import SmartLink from '@/components/SmartLink'
 import Announcement from './Announcement'
 import GlassScrollContainer from './GlassScrollContainer'
-import { useLensBackdrop } from './useLensBackdrop'
+import GlassCard from './GlassCard'
 
 const Section = ({ title, href, children }) => (
   <section className='mt-5 border-t border-[color:var(--glass-border)] pt-4'>
@@ -38,16 +38,10 @@ const SideAreaRight = (props) => {
   } = props
   const { locale } = useGlobal()
   const router = useRouter()
-  // 右侧栏玻璃：同一套透镜参数，保证左右两侧折射一致
-  const lens = useLensBackdrop({ refractionHeight: 16, maxMag: 32, blur: 6, saturate: 1.4 })
 
   return (
     <aside className='ml-4 hidden w-72 shrink-0 xl:block xl:ml-8'>
-      <div
-        ref={lens.elRef}
-        className='glass-sidebar sticky top-6 px-5 py-5'
-        style={lens.style || undefined}>
-        {lens.filterNode}
+      <GlassCard className='sticky top-6 px-5 py-5'>
         {siteConfig('LIQUID_MENU_SEARCH', null, CONFIG) && (
           <SearchInput
             {...props}
@@ -89,7 +83,7 @@ const SideAreaRight = (props) => {
             <TagGroups tags={tags} currentTag={currentTag} />
           </Section>
         )}
-      </div>
+      </GlassCard>
     </aside>
   )
 }

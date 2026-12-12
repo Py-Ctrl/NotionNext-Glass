@@ -5,7 +5,7 @@ import DarkModeButton from './DarkModeButton'
 import SocialButton from './SocialButton'
 import RandomPostButton from './RandomPostButton'
 import dynamic from 'next/dynamic'
-import { useLensBackdrop } from './useLensBackdrop'
+import GlassCard from './GlassCard'
 
 const Live2D = dynamic(() => import('@/components/Live2D'), { ssr: false })
 
@@ -17,16 +17,10 @@ const Live2D = dynamic(() => import('@/components/Live2D'), { ssr: false })
 const SideAreaLeft = (props) => {
   const { siteInfo } = props
   const router = useRouter()
-  // 左侧栏玻璃：SVG 透镜折射（16dp 折射高度 / 32 位移 / 6px 模糊 / 饱和 1.4）
-  const lens = useLensBackdrop({ refractionHeight: 16, maxMag: 32, blur: 6, saturate: 1.4 })
 
   return (
     <aside className='mr-1 hidden w-56 shrink-0 lg:block xl:mr-2 xl:w-60'>
-      <div
-        ref={lens.elRef}
-        className='glass-sidebar sticky top-6 px-5 py-5'
-        style={lens.style || undefined}>
-        {lens.filterNode}
+      <GlassCard className='sticky top-6 px-5 py-5'>
         {/* 身份 */}
         <div className='flex items-center gap-3'>
           <div
@@ -71,7 +65,7 @@ const SideAreaLeft = (props) => {
             <Live2D />
           </div>
         </div>
-      </div>
+      </GlassCard>
     </aside>
   )
 }

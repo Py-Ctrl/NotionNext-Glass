@@ -1,12 +1,11 @@
 // @ts-nocheck
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { siteConfig } from '@/lib/config'
 import CONFIG from '../config'
 import { generateRoundedRectLensMap } from './capsuleLensMap'
-
-let uidCounter = 0
+import { acquireLensFilter, releaseLensFilter } from './lensFilterDefs'
 
 /**
  * 给任意玻璃卡片挂 SVG 透镜折射（backdrop-filter: url(#feDisplacementMap)），
@@ -14,11 +13,20 @@ let uidCounter = 0
  * （build-scroll-container.ts：refractionHeight 16dp / refractionAmount -32dp /
  *   无模糊 / 饱和 1.5），静止即满强度边缘折射。
  *
+ * 性能相关的两件事（都不改位移量、不改滤镜区域，视觉输出与逐元素渲染一致）：
+ *  1. 滤镜去重：尺寸/圆角/参数相同的玻璃共用同一条 <filter>（lensFilterDefs），
+ *     位移图纹理只解码一次；引用计数归零才移除。
+ *  2. 少做无用功：几何没变就不重读圆角。
+ *
+ * 刻意不做（都会让卡片内容闪）：
+ *  - 不再"关-开 backdrop-filter"强制重绘：每次切换都会让整卡内容重绘一帧；
+ *  - 不再按可见性摘挂滤镜：滚动进出会让代码块、图表之类的子树闪；
+ *  - 不再加 will-change / translateZ：合成层提升在滚动时会让子元素出现亚像素抖动。
+ *
  * - 圆角自动读取元素 computed border-radius（响应式断点切换半径也能跟随）
- * - ResizeObserver 跟随尺寸变化重建位移图
+ * - ResizeObserver 跟随尺寸变化重建位移图（120ms 防抖）
  * - feImage 的 data URL 异步加载后 Chromium 不重跑 backdrop-filter，
- *   每次换图后强制重绘（关-开 backdrop-filter，必须跨帧：'none' 要真实
- *   绘制过一帧再写回 url()，同一任务内同步切换是无效操作）
+ *   新建滤镜后强制重绘一次（关-开，必须跨帧）
  * - 仅 Chromium 支持 url() 引用；Safari/Firefox / 触屏设备返回 null，
  *   调用方保留原有 CSS 模糊回退
  */
@@ -54,40 +62,28 @@ export function useLensBackdrop({
   })
   const [size, setSize] = useState(null)
   const [radius, setRadius] = useState(16)
-  const [filterId] = useState(() => `lens-card-${++uidCounter}`)
-  // 可见性门控：进视口才挂 url()，离视口置 none（首页同时存活的透镜 ~11 → 2-4）
-  const [visible, setVisible] = useState(false)
+  const [filterId, setFilterId] = useState('')
 
-  useEffect(() => {
-    if (!supported || !el) return
-    if (typeof IntersectionObserver === 'undefined') {
-      setVisible(true)
-      return
-    }
-    // 提前 200px 预挂：回滚进视口时舞步来不及跑完也不会露出无折射的卡片
-    const io = new IntersectionObserver(
-      entries => {
-        for (const e of entries) setVisible(e.isIntersecting)
-      },
-      { rootMargin: '200px 0px 200px 0px' }
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [supported, el])
 
   useEffect(() => {
     if (!supported || !el) return
     let timer = 0
+    let lastRadius = -1
     const measure = () => {
       const w = Math.round(el.offsetWidth)
       const h = Math.round(el.offsetHeight)
       if (w < 8 || h < 8) return
-      const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0
       setSize(prev => {
         if (prev && prev.w === w && prev.h === h) return prev
+        // getComputedStyle 会强制一次样式解析：尺寸没变就不读，
+        // 拖窗口时每帧都读是白花的主线程时间
+        const r = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0
+        if (Math.abs(r - lastRadius) >= 0.5) {
+          lastRadius = r
+          setRadius(r)
+        }
         return { w, h }
       })
-      setRadius(prev => (Math.abs(prev - r) < 0.5 ? prev : r))
     }
     // 尺寸防抖 120ms：拖窗口时 ResizeObserver 每帧触发，无防抖会反复重光栅位移图
     const update = () => {
@@ -109,7 +105,7 @@ export function useLensBackdrop({
   const floorEff =
     floor == null ? Number(siteConfig('LIQUID_LENS_FLOOR', 0, CONFIG)) || 0 : floor
   const mapUrl = useMemo(() => {
-    if (!supported || !size || !visible) return ''
+    if (!supported || !size) return ''
     return generateRoundedRectLensMap(
       size.w,
       size.h,
@@ -119,85 +115,53 @@ export function useLensBackdrop({
       floorEff,
       rasterScale
     )
-  }, [supported, size, radius, refractionHeight, maxMag, floorEff, visible, rasterScale])
+  }, [supported, size, radius, refractionHeight, maxMag, floorEff, rasterScale])
 
-  // 强制重绘：feImage 的 data URL 加载完成后 Chromium 不会自动重跑
-  // backdrop-filter，必须等图加载完再关-开切换（过早切换位移不生效）。
-  // Chrome 中 -webkit- 与标准 backdrop-filter 是同一属性的别名，必须两者一起
-  // 切 'none'→url()，避免样式系统只认到 .glass-card 的 -webkit blur 覆盖位移
+  // 共享滤镜：key 由几何 + 参数决定，同款玻璃拿到同一个 id
+  const filterKey = useMemo(() => {
+    if (!mapUrl || !size) return ''
+    return [
+      size.w,
+      size.h,
+      Math.round(radius * 10) / 10,
+      refractionHeight,
+      maxMag,
+      floorEff,
+      rasterScale,
+      blur,
+      saturate
+    ].join('|')
+  }, [mapUrl, size, radius, refractionHeight, maxMag, floorEff, rasterScale, blur, saturate])
+
   useEffect(() => {
-    if (!mapUrl || !el) return
-    const url = `url(#${filterId})`
-    let cancelled = false
-    let t1 = 0
-    let t2 = 0
-    const setFilter = v => {
-      el.style.backdropFilter = v
-      el.style.webkitBackdropFilter = v
+    if (!filterKey || !mapUrl || !size) {
+      setFilterId('')
+      return
     }
-    const img = new Image()
-    img.onload = () => {
-      if (cancelled) return
-      t1 = window.setTimeout(() => {
-        if (cancelled) return
-        setFilter('none')
-        t2 = window.setTimeout(() => {
-          if (cancelled) return
-          setFilter(url)
-        }, 100)
-      }, 50)
-    }
-    img.src = mapUrl
-    return () => {
-      cancelled = true
-      clearTimeout(t1)
-      clearTimeout(t2)
-    }
-  }, [mapUrl, filterId, el])
-
-  const filterNode = useMemo(() => {
-    if (!mapUrl || !size) return null
-    return (
-      <svg
-        aria-hidden='true'
-        width='0'
-        height='0'
-        style={{ position: 'absolute', pointerEvents: 'none' }}>
-        <filter id={filterId} colorInterpolationFilters='sRGB'>
-          <feImage
-            href={mapUrl}
-            x={0}
-            y={0}
-            width={size.w}
-            height={size.h}
-            result='map'
-            preserveAspectRatio='none'
-          />
-          <feDisplacementMap
-            in='SourceGraphic'
-            in2='map'
-            scale={maxMag * 2}
-            xChannelSelector='R'
-            yChannelSelector='G'
-          />
-          {blur > 0 && <feGaussianBlur stdDeviation={blur} />}
-          {saturate !== 1 && <feColorMatrix type='saturate' values={String(saturate)} />}
-        </filter>
-      </svg>
-    )
-  }, [mapUrl, size, filterId, maxMag, blur, saturate])
+    const id = acquireLensFilter(filterKey, {
+      url: mapUrl,
+      w: size.w,
+      h: size.h,
+      maxMag,
+      blur,
+      saturate
+    })
+    setFilterId(id)
+    return () => releaseLensFilter(filterKey)
+  }, [filterKey, mapUrl, size, maxMag, blur, saturate])
 
   const style = useMemo(
     () =>
-      mapUrl
+      filterId
         ? {
             backdropFilter: `url(#${filterId})`,
             // 与标准属性同值一起写，覆盖 .glass-card 等类的 -webkit blur，确保位移生效
             WebkitBackdropFilter: `url(#${filterId})`
           }
         : null,
-    [mapUrl, filterId]
+    [filterId]
   )
 
-  return { elRef, style, filterNode }
+  // filterNode 保留在返回值里是为了不改调用方结构；滤镜定义现在挂在全局 defs 上
+  return { elRef, style, filterNode: null }
 }
